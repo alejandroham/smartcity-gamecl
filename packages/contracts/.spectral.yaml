@@ -1,0 +1,9 @@
+# Reglas estándar de OpenAPI. Las reglas propias del proyecto (rutas públicas,
+# errores obligatorios, datos personales) viven en scripts/contract-rules.test.mjs.
+extends: ["spectral:oas"]
+rules:
+  info-contact: off
+  operation-tag-defined: error
+  operation-operationId: error
+  operation-description: off
+  oas3-api-servers: error

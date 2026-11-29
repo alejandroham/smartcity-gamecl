@@ -16,9 +16,9 @@
    de contrato falla si una respuesta real de la API no cumple su esquema.
 4. **Errores:** formato único RFC 9457 (`application/problem+json`) con un `code` estable del
    catálogo de `docs/API.md`. Todo endpoint del contrato declara sus errores posibles.
-5. `pnpm contracts:lint` (Spectral) corre en CI con reglas propias: todo endpoint tiene
+5. `pnpm contracts:lint` (Spectral) y el test de reglas del contrato corren en CI. Reglas propias: todo endpoint tiene
    `security`, salvo los tres públicos; todo endpoint declara 401, 429 y 500; ningún esquema de
-   respuesta contiene campos como `email`, `name`, `ip` o `phone`.
+   respuesta contiene campos como `email`, `fullName`, `ip` o `phone`.
 
 ## Portal de especificaciones
 
