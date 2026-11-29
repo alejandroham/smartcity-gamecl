@@ -1,42 +1,42 @@
 id,tipo,epica,feature,titulo,prioridad,puntos,hito,sprint
 HU-001,story,E0,F0.1,Monorepo pnpm con web api y packages,M,3,H0,S1
 HU-002,story,E0,F0.1,CI con quality gates y gitleaks,M,5,H0,S1
-HU-003,story,E0,F0.1,Despliegue en Vercel con preview por PR,M,3,H0,S1
+HU-003,story,E0,F0.1,Despliegue en Vercel con preview por PR,M,3,H0,S8
 HU-004,story,E0,F0.2,Migraciones versionadas con PostGIS y RLS deny-all,M,5,H0,S1
-HU-005,story,E0,F0.2,Seeds de territorio y categorias,M,3,H0,S1
+HU-005,story,E0,F0.2,Seeds de territorio y categorías,M,3,H0,S1
 HU-006,story,E0,F0.2,Respaldos nocturnos cifrados,S,3,H0,S8
 HU-007,story,E0,F0.3,Portal de especificaciones desde OpenAPI,M,3,H0,S1
-HU-008,story,E0,F0.3,Coleccion Postman generada y flujos paso a paso,M,3,H0,S1
+HU-008,story,E0,F0.3,Colección Postman generada y flujos paso a paso,M,3,H0,S1
 HU-101,story,E1,F1.1,Ingreso con correo y OTP,M,5,H1,S2
-HU-102,story,E1,F1.1,Rate limit en pedido de codigos,M,3,H1,S2
-HU-103,story,E1,F1.1,Cerrar sesion,M,3,H1,S2
+HU-102,story,E1,F1.1,Rate limit en pedido de códigos,M,3,H1,S2
+HU-103,story,E1,F1.1,Cerrar sesión,M,3,H1,S2
 HU-104,story,E1,F1.2,Default-deny con test de arquitectura,M,3,H1,S2
 HU-105,story,E1,F1.3,Elegir alias,M,3,H1,S2
-HU-106,story,E1,F1.3,Consentimiento y mayoria de edad,M,2,H1,S2
+HU-106,story,E1,F1.3,Consentimiento y mayoría de edad,M,2,H1,S2
 HU-107,story,E1,F1.3,Exportar mis datos,S,3,H1,S8
-HU-108,story,E1,F1.3,Borrar mi cuenta con anonimizacion,M,3,H1,S2
-HU-201,story,E2,F2.1,Tomar o elegir foto con compresion,M,5,H2,S3
-HU-202,story,E2,F2.1,Ubicacion GPS con ajuste de pin,M,5,H2,S3
-HU-203,story,E2,F2.1,Categoria y descripcion,M,3,H2,S3
+HU-108,story,E1,F1.3,Borrar mi cuenta con anonimización,M,3,H1,S2
+HU-201,story,E2,F2.1,Tomar o elegir foto con compresión,M,5,H2,S3
+HU-202,story,E2,F2.1,Ubicación GPS con ajuste de pin,M,5,H2,S3
+HU-203,story,E2,F2.1,Categoría y descripción,M,3,H2,S3
 HU-204,story,E2,F2.1,Eliminar EXIF y validar tipo real,M,5,H2,S3
 HU-205,story,E2,F2.1,Rechazar ubicaciones fuera de cobertura,M,2,H2,S3
 HU-206,story,E2,F2.2,Sugerir duplicados cercanos,M,5,H2,S4
-HU-301,story,E3,F3.1,IA sugiere categoria y gravedad,M,8,H3,S5
-HU-302,story,E3,F3.1,Analisis asincrono con reintentos,M,5,H3,S5
+HU-301,story,E3,F3.1,IA sugiere categoría y gravedad,M,8,H3,S5
+HU-302,story,E3,F3.1,Análisis asíncrono con reintentos,M,5,H3,S5
 HU-303,story,E3,F3.1,Criticidad calculada en el dominio,M,3,H3,S5
 HU-304,story,E3,F3.2,Cuotas y presupuesto diario de IA,M,5,H3,S5
-HU-305,story,E3,F3.2,Cache de analisis por hash de imagen,M,3,H3,S5
+HU-305,story,E3,F3.2,Caché de análisis por hash de imagen,M,3,H3,S5
 HU-306,story,E3,F3.2,Panel de uso y costos,S,3,H3,S8
 HU-307,story,E3,F3.3,Aceptar o corregir la sugerencia,M,5,H3,S6
-HU-308,story,E3,F3.3,Set de evaluacion de 30 fotos,S,5,H3,S6
+HU-308,story,E3,F3.3,Set de evaluación de 30 fotos,S,5,H3,S6
 HU-401,story,E4,F4.1,Mapa de reportes publicados,M,5,H2,S4
-HU-402,story,E4,F4.1,Filtros por categoria y criticidad,S,3,H2,S4
+HU-402,story,E4,F4.1,Filtros por categoría y criticidad,S,3,H2,S4
 HU-403,story,E4,F4.1,Ficha de reporte,M,3,H2,S4
 HU-404,story,E4,F4.1,Mis reportes y su estado,M,2,H2,S4
-HU-501,story,E5,F5.1,Cola de moderacion,M,5,H5,S6
+HU-501,story,E5,F5.1,Cola de moderación,M,5,H5,S6
 HU-502,story,E5,F5.1,Publicar u ocultar con motivo,M,3,H5,S6
-HU-503,story,E5,F5.1,Clasificacion manual sin IA,M,3,H5,S6
-HU-504,story,E5,F5.1,Auditoria de moderacion,M,2,H5,S6
+HU-503,story,E5,F5.1,Clasificación manual sin IA,M,3,H5,S6
+HU-504,story,E5,F5.1,Auditoría de moderación,M,2,H5,S6
 HU-601,story,E6,F6.1,XP al publicarse un reporte (idempotente),M,5,H4,S7
 HU-602,story,E6,F6.1,Nivel y progreso al siguiente,M,3,H4,S7
 HU-603,story,E6,F6.2,Temporada activa y misiones,M,5,H4,S7
@@ -44,4 +44,4 @@ HU-604,story,E6,F6.1,XP por confirmar un reporte existente,S,3,H4,S7
 HU-701,story,E7,F7.1,Modo demo con datos ficticios,S,3,H6,S8
 HU-702,story,E7,F7.1,Recorrido guiado de 3 minutos,S,3,H6,S8
 HU-703,story,E7,F7.2,Adelanto de modo emergencia,C,5,H6,
-HU-704,story,E7,F7.2,Avatar basico,C,5,H6,
+HU-704,story,E7,F7.2,Avatar básico,C,5,H6,

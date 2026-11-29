@@ -25,7 +25,7 @@ TypeScript, así que usamos equivalentes con los mismos umbrales:
 
 | Gate de ub-mode | Herramienta aquí | Umbral | Dónde aplica |
 |---|---|---|---|
-| CRAP < 10 por función | ESLint `complexity` (máx. 10) + cobertura de Vitest; script `scripts/crap.ts` que calcula `CRAP = comp² × (1 − cov)³ + comp` desde `coverage-final.json` | < 10 | todo `src/` |
+| CRAP < 10 por función | ESLint `complexity` (máx. 10) + cobertura de Vitest; script `scripts/crap.mjs` que calcula `CRAP = comp² × (1 − cov)³ + comp` desde `coverage-final.json` | < 10 | todo `src/` |
 | Duplicación < 0.8 | `jscpd` | sin bloques duplicados ≥ 50 tokens | todo el repo |
 | Mutation testing | Stryker | sin sobrevivientes sin justificar | `**/domain/**` y `**/application/**` |
 | Cobertura | Vitest + v8 | ≥ 90% en `domain`, ≥ 80% en `application` | |
@@ -61,15 +61,26 @@ Diferencias deliberadas con ub-mode:
 
 ## 4. CI (GitHub Actions)
 
-Orden en cada PR; el primer fallo detiene el pipeline:
+Definido en `.github/workflows/ci.yml`. Orden en cada PR; el primer fallo detiene el pipeline:
 
-1. `gitleaks` (secretos).
+1. `gitleaks` (secretos), en un job aparte sobre todo el historial.
 2. `pnpm typecheck` y `pnpm lint`.
-3. `pnpm contracts:lint` (Spectral sobre OpenAPI).
-4. `pnpm test` (unitarias, integración y contrato).
-5. `pnpm quality` (CRAP, jscpd, Stryker incremental).
-6. Escaneo del bundle web en busca de secretos.
-7. Newman contra el preview de Vercel.
+3. `pnpm contracts:lint` (Spectral) y `pnpm --filter @sc/contracts test` (reglas propias del contrato).
+4. `pnpm test:scripts` (pruebas de los propios gates).
+5. `pnpm test:coverage` (unitarias e integración HTTP, con cobertura para el gate CRAP).
+6. `pnpm --filter @sc/database test` contra PostgreSQL + PostGIS instalado por apt en el runner
+   (sin Docker). `REQUIRE_DB=1` hace que la falta de base sea un error y no una omisión.
+7. `pnpm quality`: jscpd, `scripts/crap.mjs` y `scripts/mutation.mjs` (Stryker sobre `domain/` y
+   `application/`; mientras no existan, el gate lo informa y pasa).
+8. `pnpm build` y `pnpm secrets:bundle` (`scripts/scan-bundle.mjs` sobre `apps/web/dist`).
+9. Newman contra el preview de Vercel (se agrega con HU-003).
+
+Para reproducirlo en local:
+
+```bash
+DATABASE_TEST_ADMIN_URL=postgres://postgres@localhost:5432/sc_test REQUIRE_DB=1 \
+  sh -c 'pnpm typecheck && pnpm lint && pnpm contracts:lint && pnpm test:scripts && pnpm test:coverage && pnpm --filter @sc/database test && pnpm quality && pnpm build && pnpm secrets:bundle'
+```
 
 ## 5. Documentación del código
 

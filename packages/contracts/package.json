@@ -1,0 +1,24 @@
+{
+  "name": "@sc/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./types": "./generated/api.d.ts"
+  },
+  "scripts": {
+    "lint": "spectral lint openapi.yaml --ruleset .spectral.yaml --fail-severity warn",
+    "generate": "openapi-typescript openapi.yaml -o generated/api.d.ts",
+    "postman": "node scripts/build-postman.mjs",
+    "portal": "node scripts/build-portal.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "typecheck": "true",
+    "build": "pnpm generate && pnpm portal"
+  },
+  "devDependencies": {
+    "@scalar/api-reference": "^1.85.0",
+    "@stoplight/spectral-cli": "^6.17.1",
+    "openapi-to-postmanv2": "^6.4.5",
+    "openapi-typescript": "^7.13.0",
+    "yaml": "^2.9.1"
+  }
+}

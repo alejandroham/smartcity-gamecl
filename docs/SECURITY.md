@@ -46,7 +46,7 @@ convierte en un checklist que se aplica antes de cerrar cada cambio.
 
 Reglas de API:
 - Los DTO de respuesta son **listas blancas** explícitas. Nunca se serializa una entidad completa.
-- Spectral rechaza en el contrato cualquier campo llamado `email`, `name`, `ip`, `phone`, `rut`,
+- El test de reglas del contrato (`packages/contracts/scripts/contract-rules.test.mjs`) rechaza cualquier campo de respuesta llamado `email`, `fullName`, `ip`, `phone`, `rut`,
   `userId` o `authorId` dentro de las respuestas públicas.
 - Los errores nunca incluyen datos de entrada ni trazas de pila.
 

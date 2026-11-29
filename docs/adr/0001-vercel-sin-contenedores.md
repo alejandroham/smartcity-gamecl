@@ -16,7 +16,7 @@ postular a concursos. Mantener contenedores, un servidor y su monitoreo cuesta t
 - El sitio web reescribe `/api/*` hacia el proyecto de la API, así navegador y API comparten origen.
   Eso permite cookies `SameSite=Strict` y elimina CORS.
 - Desarrollo local: `pnpm dev`, más una base Supabase de desarrollo o un PostgreSQL local instalado
-  sin contenedor.
+  sin contenedor. **Precisado por ADR-0009:** la base local corre en Podman.
 - Podman entra en una etapa posterior (ver "Salida").
 
 ## Consecuencias

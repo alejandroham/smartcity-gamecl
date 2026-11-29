@@ -1,0 +1,26 @@
+import { z } from 'zod';
+
+/**
+ * Esquemas compartidos entre web y api. Cada uno refleja un esquema de
+ * packages/contracts/openapi.yaml; src/contract.test.ts verifica que coincidan.
+ */
+
+export const AliasSchema = z
+  .string()
+  .min(3)
+  .max(24)
+  .regex(/^[a-zA-Z0-9_-]+$/, 'Solo letras, números, guion y guion bajo');
+
+export const GeoPointSchema = z.strictObject({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+
+export const OtpRequestSchema = z.strictObject({
+  email: z.email().max(254),
+});
+
+export const OtpVerifySchema = z.strictObject({
+  email: z.email().max(254),
+  code: z.string().regex(/^[0-9]{6}$/),
+});

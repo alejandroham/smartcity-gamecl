@@ -10,7 +10,10 @@ Una PWA ciudadana para San Pedro de la Paz: el ciudadano reporta un problema urb
 ubicación, la IA lo clasifica, el ciudadano confirma, el reporte aparece en el mapa y gana XP.
 Alcance exacto: `docs/MVP.md`. Arquitectura: `docs/ARCHITECTURE.md`.
 
-## Stack (primera etapa: todo en Vercel, sin contenedores)
+## Stack (hoy: todo en local; después Vercel + Supabase, sin contenedores)
+
+Etapa actual: desarrollo 100 % local (`docs/DESARROLLO-LOCAL.md`). Vercel y Supabase se crean en la
+etapa de demo (HU-003, S8).
 
 - `apps/web`: React + TypeScript + Vite + Tailwind, PWA, MapLibre GL.
 - `apps/api`: NestJS + TypeScript desplegado como Vercel Function (Fluid compute).
@@ -19,7 +22,8 @@ Alcance exacto: `docs/MVP.md`. Arquitectura: `docs/ARCHITECTURE.md`.
 - ORM/migraciones: Drizzle con migraciones SQL versionadas en `database/migrations` (portables a
   PostgreSQL puro).
 - Contratos: `packages/contracts/openapi.yaml` es la fuente de verdad (contract-first). Ver ADR-0004.
-- Contenedores (Podman) quedan para una etapa posterior. Ver ADR-0001.
+- En local, la base corre en Podman (`pnpm db:local`, ADR-0009); el resto corre en macOS con pnpm.
+  Desplegar con contenedores queda para una etapa posterior (ADR-0001).
 
 ## Reglas que no se negocian
 
@@ -51,7 +55,7 @@ TypeScript:
   - mutation testing con Stryker en `domain/`: los mutantes sobrevivientes se matan o se justifican,
   - `tsc --noEmit`, lint y tests en verde,
   - escaneo de secretos (gitleaks).
-- Cuando ub-mode nombra sus herramientas, aquí equivalen a: **crapper** → `scripts/crap.ts`
+- Cuando ub-mode nombra sus herramientas, aquí equivalen a: **crapper** → `scripts/crap.mjs`
   (complejidad + cobertura), **dryer** → `jscpd`, **mutator** → Stryker. Detalle en `docs/QUALITY.md`.
 - Glosario del dominio (lo pide ub-mode): `docs/GLOSARIO.md`. Todo término nuevo se agrega ahí.
 - Commits pequeños y ordenados. El mensaje dice por qué, qué cambió y cómo se verificó.
@@ -80,6 +84,7 @@ pnpm install
 pnpm dev            # web + api en local
 pnpm test           # unit + integración
 pnpm quality        # complejidad, duplicación, mutación, secretos
+pnpm db:local setup # PostgreSQL + PostGIS local (docs/DESARROLLO-LOCAL.md)
 pnpm db:migrate     # aplica migraciones
 pnpm contracts:lint # valida openapi.yaml
 pnpm postman:build  # regenera la colección Postman desde OpenAPI
