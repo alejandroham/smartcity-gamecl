@@ -1,0 +1,737 @@
+openapi: 3.1.0
+info:
+  title: Plataforma de Inteligencia Territorial — API
+  version: 0.1.0
+  description: |
+    Contrato de la API del MVP. Es la fuente de verdad (ADR-0004).
+    Todas las rutas exigen sesión (cookie `__Host-session`), salvo las marcadas con `security: []`.
+    Los errores siguen RFC 9457; el catálogo de códigos está en `docs/API.md`.
+servers:
+  - url: /api/v1
+    description: Mismo origen que la PWA
+security:
+  - session: []
+tags:
+  - name: auth
+  - name: users
+  - name: territory
+  - name: reports
+  - name: jobs
+  - name: game
+  - name: moderation
+  - name: platform
+
+paths:
+  /health:
+    get:
+      tags: [platform]
+      operationId: getHealth
+      summary: Estado del servicio
+      security: []
+      responses:
+        '200':
+          description: Servicio operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok, degraded] }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/otp/request:
+    post:
+      tags: [auth]
+      operationId: requestOtp
+      summary: Solicitar un código OTP por correo
+      description: |
+        Siempre responde 202, exista o no la cuenta (evita la enumeración de usuarios).
+        Rate limit: 5 cada 15 min por IP; 3 cada 15 min y 10 por día por correo.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpRequest' }
+            example: { email: persona@example.com }
+      responses:
+        '202':
+          description: Si el correo es válido, se envió un código
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Accepted' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /auth/otp/verify:
+    post:
+      tags: [auth]
+      operationId: verifyOtp
+      summary: Verificar el código y crear la sesión
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpVerify' }
+            example: { email: persona@example.com, code: '123456' }
+      responses:
+        '200':
+          description: Sesión creada
+          headers:
+            Set-Cookie:
+              description: '`__Host-session=<token>; HttpOnly; Secure; SameSite=Strict; Path=/`'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401':
+          description: Código incorrecto o vencido (`OTP_INVALID`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Cerrar la sesión actual
+      responses:
+        '204': { description: Sesión revocada }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /users/me:
+    get:
+      tags: [users]
+      operationId: getMe
+      summary: Perfil propio
+      responses:
+        '200':
+          description: Perfil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    patch:
+      tags: [users]
+      operationId: updateMe
+      summary: Cambiar el alias
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [alias]
+              properties:
+                alias: { $ref: '#/components/schemas/Alias' }
+      responses:
+        '200':
+          description: Perfil actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [users]
+      operationId: deleteMe
+      summary: Borrar la cuenta (los reportes publicados quedan anonimizados)
+      responses:
+        '204': { description: Cuenta eliminada }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /users/me/consent:
+    post:
+      tags: [users]
+      operationId: giveConsent
+      summary: Aceptar la política de privacidad y declarar la mayoría de edad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [policyVersion, isAdult]
+              properties:
+                policyVersion: { type: string, example: '2026-11-28' }
+                isAdult: { type: boolean, const: true }
+      responses:
+        '204': { description: Consentimiento registrado }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /categories:
+    get:
+      tags: [territory]
+      operationId: listCategories
+      summary: Categorías y subcategorías de reportes
+      responses:
+        '200':
+          description: Categorías
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /reports:
+    post:
+      tags: [reports]
+      operationId: createReport
+      summary: Crear un borrador de reporte
+      description: Devuelve los posibles duplicados (< 40 m, misma categoría). Nunca los rechaza.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateReport' }
+      responses:
+        '201':
+          description: Borrador creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatedReport' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    get:
+      tags: [reports]
+      operationId: listReports
+      summary: Reportes publicados dentro de un área
+      parameters:
+        - name: bbox
+          in: query
+          required: true
+          description: 'minLng,minLat,maxLng,maxLat'
+          schema: { type: string, example: '-73.12,-36.88,-73.05,-36.82' }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: minCriticality
+          in: query
+          schema: { $ref: '#/components/schemas/CriticalityLevel' }
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Página de reportes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PublicReport' }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /reports/{id}:
+    get:
+      tags: [reports]
+      operationId: getReport
+      summary: Detalle público de un reporte
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Reporte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicReport' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /reports/{id}/media:
+    post:
+      tags: [reports]
+      operationId: uploadReportMedia
+      summary: Subir la foto del reporte
+      description: |
+        Máximo 2 MB. Se valida el tipo real por firma (JPEG, PNG, WebP, HEIC).
+        El servidor elimina EXIF y re-codifica la imagen. Solo el autor, y solo mientras el reporte está en `draft`.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Foto guardada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mediaId]
+                properties:
+                  mediaId: { type: string, format: uuid }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /reports/{id}/analyze:
+    post:
+      tags: [reports]
+      operationId: analyzeReport
+      summary: Pedir el análisis de IA (asíncrono)
+      description: |
+        Verifica la cuota del usuario y el presupuesto global. Si no hay presupuesto, el reporte pasa a
+        `pending_manual_review` y responde igual 202. Si el usuario agotó su cuota: 429 `AI_QUOTA_EXCEEDED`.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '202':
+          description: Job creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobRef' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /reports/{id}/confirm:
+    post:
+      tags: [reports]
+      operationId: confirmReport
+      summary: Aceptar o corregir el análisis
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmReport' }
+      responses:
+        '200':
+          description: Reporte confirmado; pasa a moderación
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnReport' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /jobs/{id}:
+    get:
+      tags: [jobs]
+      operationId: getJob
+      summary: Estado de un trabajo asíncrono
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Estado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /users/me/progress:
+    get:
+      tags: [game]
+      operationId: getMyProgress
+      summary: XP, nivel y misiones
+      responses:
+        '200':
+          description: Progreso
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Progress' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /moderation/reports/{id}/decision:
+    post:
+      tags: [moderation]
+      operationId: moderateReport
+      summary: Publicar u ocultar un reporte (rol moderator)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision, reason]
+              properties:
+                decision: { type: string, enum: [publish, hide] }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Decisión registrada y auditada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicReport' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+      description: Cookie HttpOnly creada por `POST /auth/otp/verify`.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457. Nunca contiene datos personales ni trazas.
+      required: [type, title, status, code, requestId]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          enum: [VALIDATION_FAILED, INVALID_IMAGE, AUTH_REQUIRED, OTP_INVALID, FORBIDDEN, ORIGIN_REJECTED,
+                 NOT_FOUND, ALIAS_TAKEN, INVALID_STATE, IDEMPOTENCY_CONFLICT, PAYLOAD_TOO_LARGE,
+                 UNSUPPORTED_MEDIA_TYPE, OUT_OF_COVERAGE, MEDIA_REQUIRED, RATE_LIMITED, AI_QUOTA_EXCEEDED,
+                 OTP_LOCKED, INTERNAL_ERROR, EMAIL_CAPACITY_REACHED, SERVICE_DEGRADED]
+        detail: { type: string }
+        requestId: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+    Accepted:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, example: Si el correo es válido, te enviamos un código. }
+
+    OtpRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+
+    OtpVerify:
+      type: object
+      additionalProperties: false
+      required: [email, code]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        code: { type: string, pattern: '^[0-9]{6}$' }
+
+    Alias:
+      type: string
+      minLength: 3
+      maxLength: 24
+      pattern: '^[a-zA-Z0-9_\-]+$'
+
+    Me:
+      type: object
+      description: Perfil propio. No incluye el correo (vive cifrado y no se devuelve).
+      required: [alias, level, xp, role, needsOnboarding]
+      properties:
+        alias: { type: [string, 'null'] }
+        level: { $ref: '#/components/schemas/Level' }
+        xp: { type: integer, minimum: 0 }
+        role: { type: string, enum: [citizen, moderator, admin] }
+        needsOnboarding:
+          type: boolean
+          description: true si falta el alias o el consentimiento
+
+    Level:
+      type: object
+      required: [number, name, minXp]
+      properties:
+        number: { type: integer, minimum: 1, maximum: 6 }
+        name:
+          type: string
+          enum: [Observador, Explorador, Vigilante urbano, Guardián ciudadano, Embajador urbano, Agente de cambio]
+        minXp: { type: integer }
+        nextLevelXp: { type: [integer, 'null'] }
+
+    Category:
+      type: object
+      required: [id, name, subcategories]
+      properties:
+        id: { type: string, example: infraestructura_vial }
+        name: { type: string, example: Infraestructura vial }
+        subcategories:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { type: string }
+              name: { type: string }
+
+    GeoPoint:
+      type: object
+      additionalProperties: false
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+
+    CreateReport:
+      type: object
+      additionalProperties: false
+      required: [location, gpsAccuracyM, description]
+      properties:
+        categoryId: { type: string, description: Opcional; la IA puede sugerirla }
+        description: { type: string, minLength: 10, maxLength: 1000 }
+        location: { $ref: '#/components/schemas/GeoPoint' }
+        gpsAccuracyM: { type: number, minimum: 0, maximum: 5000 }
+
+    CreatedReport:
+      type: object
+      required: [id, status, possibleDuplicates]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ReportStatus' }
+        possibleDuplicates:
+          type: array
+          items:
+            type: object
+            required: [id, distanceM, categoryId]
+            properties:
+              id: { type: string, format: uuid }
+              distanceM: { type: number }
+              categoryId: { type: string }
+
+    ReportStatus:
+      type: string
+      enum: [draft, analyzing, analyzed, pending_manual_review, confirmed, published, hidden]
+
+    CriticalityLevel:
+      type: string
+      enum: [informativo, bajo, moderado, alto, critico]
+
+    AiAnalysis:
+      type: object
+      description: Sugerencia de la IA. La criticidad la calcula el dominio, no la IA.
+      required: [categoryId, gravity, risk, exposure, criticality, criticalityLevel, confidence, confidenceBand]
+      properties:
+        categoryId: { type: string }
+        subcategoryId: { type: [string, 'null'] }
+        gravity: { type: integer, minimum: 1, maximum: 5 }
+        risk: { type: integer, minimum: 1, maximum: 5 }
+        exposure: { type: integer, minimum: 1, maximum: 5 }
+        criticality: { type: number, minimum: 1, maximum: 5, description: '0.40G + 0.35R + 0.25E' }
+        criticalityLevel: { $ref: '#/components/schemas/CriticalityLevel' }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        confidenceBand: { type: string, enum: [reliable, warning, needs_evidence] }
+        observations: { type: string, maxLength: 500 }
+
+    ConfirmReport:
+      type: object
+      additionalProperties: false
+      required: [accepted]
+      properties:
+        accepted: { type: boolean }
+        corrections:
+          type: object
+          additionalProperties: false
+          properties:
+            categoryId: { type: string }
+            subcategoryId: { type: string }
+            gravity: { type: integer, minimum: 1, maximum: 5 }
+            description: { type: string, minLength: 10, maxLength: 1000 }
+
+    OwnReport:
+      type: object
+      required: [id, status, location, description, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ReportStatus' }
+        categoryId: { type: [string, 'null'] }
+        description: { type: string }
+        location: { $ref: '#/components/schemas/GeoPoint' }
+        analysis: { oneOf: [{ $ref: '#/components/schemas/AiAnalysis' }, { type: 'null' }] }
+        createdAt: { type: string, format: date-time }
+
+    PublicReport:
+      type: object
+      description: Vista pública. Nunca incluye el autor, la precisión GPS ni la foto original.
+      required: [id, categoryId, criticalityLevel, location, publishedAt]
+      properties:
+        id: { type: string, format: uuid }
+        categoryId: { type: string }
+        subcategoryId: { type: [string, 'null'] }
+        description: { type: string }
+        criticalityLevel: { $ref: '#/components/schemas/CriticalityLevel' }
+        location: { $ref: '#/components/schemas/GeoPoint' }
+        photoUrl: { type: [string, 'null'], description: URL firmada de corta duración de la copia moderada }
+        confirmationsCount: { type: integer }
+        publishedAt: { type: string, format: date-time }
+        isDemo: { type: boolean }
+
+    JobRef:
+      type: object
+      required: [jobId]
+      properties:
+        jobId: { type: string, format: uuid }
+
+    Job:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, done, failed] }
+        result: { oneOf: [{ $ref: '#/components/schemas/AiAnalysis' }, { type: 'null' }] }
+        retryAfterMs: { type: integer, description: Sugerencia de espera para la siguiente consulta }
+
+    Progress:
+      type: object
+      required: [xp, level, missions]
+      properties:
+        xp: { type: integer }
+        level: { $ref: '#/components/schemas/Level' }
+        missions:
+          type: array
+          items:
+            type: object
+            required: [id, title, progress, goal, completed]
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              progress: { type: integer }
+              goal: { type: integer }
+              completed: { type: boolean }
+
+  responses:
+    Problem:
+      description: Error (ver `code`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationFailed:
+      description: '`VALIDATION_FAILED` o `INVALID_IMAGE`'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    AuthRequired:
+      description: '`AUTH_REQUIRED`: falta la sesión o venció'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: '`FORBIDDEN` u `ORIGIN_REJECTED`'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: '`NOT_FOUND`'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: '`ALIAS_TAKEN`, `INVALID_STATE` o `IDEMPOTENCY_CONFLICT`'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: '`OUT_OF_COVERAGE` o `MEDIA_REQUIRED`'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: '`RATE_LIMITED`, `AI_QUOTA_EXCEEDED` u `OTP_LOCKED`'
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InternalError:
+      description: '`INTERNAL_ERROR`'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ServiceUnavailable:
+      description: '`EMAIL_CAPACITY_REACHED` o `SERVICE_DEGRADED`'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

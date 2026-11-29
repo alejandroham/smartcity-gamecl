@@ -1,0 +1,254 @@
+# Backlog ágil del MVP
+
+Plataforma: GitHub Projects (ADR-0008). Versión importable: [`backlog.csv`](backlog.csv).
+Jerarquía: **Épica → Feature → Historia → Tareas**. Sprints de 1 semana. Puntos en Fibonacci.
+Prioridad MoSCoW: M (must), S (should), C (could).
+
+## Definition of Ready
+
+- Historia en formato "Como… quiero… para…", con criterios Gherkin.
+- Endpoint(s) descritos en `openapi.yaml` (si aplica), con sus errores.
+- Diseño de pantalla esbozado (si aplica).
+- Estimada y sin dependencias bloqueantes.
+
+## Definition of Done
+
+- Tests primero (TDD). Unitarias, integración y contrato en verde.
+- Quality gates en verde: CRAP < 10, jscpd, Stryker en dominio, gitleaks y bundle sin secretos.
+- Checklist `revision-privacidad` completado en el PR.
+- Contrato, colección Postman y README del módulo actualizados.
+- Desplegado en preview y probado con Postman o en un teléfono real.
+- Accesible (axe sin violaciones) si tiene UI.
+
+---
+
+## E0 — Plataforma y cimientos (H0)
+
+**F0.1 Repositorio y CI**
+- **HU-001** (M, 3) Como desarrollador quiero un monorepo pnpm con `web`, `api` y `packages`, para
+  trabajar con tipos compartidos.
+- **HU-002** (M, 5) Como desarrollador quiero un CI con quality gates, para que nada sin probar
+  llegue a `main`.
+  ```gherkin
+  Escenario: un secreto en el código bloquea el PR
+    Dado un PR que agrega "sk-ant-..." en cualquier archivo
+    Cuando corre el CI
+    Entonces el job gitleaks falla y el PR no se puede mergear
+  ```
+- **HU-003** (M, 3) Como desarrollador quiero que web y api se desplieguen en Vercel con preview por
+  PR, para probar cada cambio en un entorno real.
+
+**F0.2 Base de datos**
+- **HU-004** (M, 5) Como desarrollador quiero migraciones versionadas con PostGIS y RLS deny-all,
+  para que la base sea portable y esté cerrada por defecto.
+  ```gherkin
+  Escenario: la anon key no puede leer datos
+    Dado una tabla del esquema public
+    Cuando se consulta con el rol anon de Supabase
+    Entonces la consulta devuelve 0 filas o es rechazada
+  ```
+- **HU-005** (M, 3) Como desarrollador quiero seeds de territorio (San Pedro de la Paz) y de las 8
+  categorías, para tener datos base.
+- **HU-006** (S, 3) Como responsable quiero respaldos nocturnos cifrados, para recuperar la demo si
+  algo falla.
+
+**F0.3 Portal de especificaciones y Postman**
+- **HU-007** (M, 3) Como integrador quiero un portal `/docs/api` generado desde OpenAPI, para saber
+  qué se pide, cómo, qué responde y qué errores hay.
+- **HU-008** (M, 3) Como QA quiero la colección Postman generada y los flujos paso a paso, para
+  probar la integración.
+
+## E1 — Identidad y privacidad (H1)
+
+**F1.1 Ingreso con OTP**
+- **HU-101** (M, 5) Como ciudadano quiero ingresar con mi correo y un código, para no tener que
+  recordar contraseñas.
+  ```gherkin
+  Escenario: ingreso exitoso
+    Dado que pedí un código para mi correo
+    Cuando ingreso el código correcto antes de 5 minutos
+    Entonces quedo con sesión iniciada y veo mi perfil
+
+  Escenario: no se revela si el correo existe
+    Cuando pido un código para un correo que no está registrado
+    Entonces recibo la misma respuesta que para uno registrado
+
+  Escenario: bloqueo por intentos
+    Dado que ingresé un código incorrecto 5 veces
+    Cuando ingreso el código correcto
+    Entonces recibo "OTP_LOCKED" y debo pedir un código nuevo
+  ```
+- **HU-102** (M, 3) Como plataforma quiero rate limit en el pedido de códigos, para que los bots no
+  agoten la cuota de correo.
+- **HU-103** (M, 3) Como ciudadano quiero cerrar mi sesión, para proteger mi cuenta en un equipo
+  compartido.
+
+**F1.2 Default-deny**
+- **HU-104** (M, 3) Como responsable de seguridad quiero que toda ruta exija sesión salvo las 3
+  públicas, para que no existan endpoints expuestos por error.
+  ```gherkin
+  Escenario: una ruta nueva sin @Public es privada
+    Dado un endpoint nuevo sin decorador
+    Cuando se llama sin cookie
+    Entonces responde 401 AUTH_REQUIRED
+
+  Escenario: el test de arquitectura detecta rutas públicas no autorizadas
+    Dado un endpoint marcado @Public que no está en la lista permitida
+    Cuando corre la suite
+    Entonces el test falla
+  ```
+
+**F1.3 Perfil y alias**
+- **HU-105** (M, 3) Como ciudadano quiero elegir un alias, para participar sin mostrar mi identidad.
+- **HU-106** (M, 2) Como ciudadano quiero aceptar la política de privacidad y declarar que soy mayor
+  de edad, para usar la plataforma de forma informada.
+- **HU-107** (S, 3) Como ciudadano quiero exportar mis datos, para ejercer mi derecho de acceso.
+- **HU-108** (M, 3) Como ciudadano quiero borrar mi cuenta, para que mis datos personales se
+  eliminen.
+  ```gherkin
+  Escenario: borrar la cuenta anonimiza los reportes publicados
+    Dado que tengo un reporte publicado
+    Cuando borro mi cuenta
+    Entonces mis datos privados se eliminan
+    Y el reporte sigue en el mapa sin alias
+  ```
+
+## E2 — Reportar un problema (H2)
+
+**F2.1 Crear reporte**
+- **HU-201** (M, 5) Como ciudadano quiero tomar o elegir una foto, para mostrar el problema.
+  ```gherkin
+  Escenario: la foto se reduce antes de subirla
+    Dado una foto de 4000 px y 5 MB
+    Cuando la selecciono
+    Entonces se sube una versión de 1024 px y menos de 400 KB
+  ```
+- **HU-202** (M, 5) Como ciudadano quiero marcar la ubicación con el GPS y ajustar el pin, para
+  indicar dónde está el problema y no dónde estoy yo.
+- **HU-203** (M, 3) Como ciudadano quiero elegir una categoría y describir el problema, para dar
+  contexto.
+- **HU-204** (M, 5) Como plataforma quiero eliminar los metadatos EXIF y validar el tipo real del
+  archivo, para proteger la privacidad y evitar archivos maliciosos.
+  ```gherkin
+  Escenario: se elimina la ubicación de la foto
+    Dado una foto con coordenadas GPS en sus metadatos
+    Cuando se guarda
+    Entonces la imagen almacenada no contiene EXIF
+  ```
+- **HU-205** (M, 2) Como plataforma quiero rechazar ubicaciones fuera de la comuna, para mantener el
+  alcance del piloto.
+
+**F2.2 Duplicados**
+- **HU-206** (M, 5) Como ciudadano quiero ver si ya existe un reporte igual cerca, para sumarme en
+  vez de duplicarlo.
+  ```gherkin
+  Escenario: reporte cercano de la misma categoría
+    Dado un reporte publicado de "alumbrado" a 12 m
+    Cuando creo un reporte de "alumbrado" en mi ubicación
+    Entonces se me pregunta "¿Es este mismo problema?"
+    Y puedo confirmarlo o seguir con el mío
+  ```
+
+## E3 — Análisis con IA (H3)
+
+**F3.1 Análisis asíncrono**
+- **HU-301** (M, 8) Como ciudadano quiero que la IA sugiera la categoría y la gravedad, para
+  reportar más rápido.
+- **HU-302** (M, 5) Como plataforma quiero procesar el análisis en segundo plano con reintentos,
+  para no bloquear la app.
+- **HU-303** (M, 3) Como plataforma quiero calcular la criticidad en el dominio con
+  `0.40G + 0.35R + 0.25E`, para que la regla sea auditable y configurable.
+
+**F3.2 Control de costos**
+- **HU-304** (M, 5) Como responsable quiero cuotas por usuario y un presupuesto diario de IA, para
+  no gastar más de lo disponible.
+  ```gherkin
+  Escenario: se agota el presupuesto diario
+    Dado que el gasto de IA del día alcanzó AI_DAILY_BUDGET_USD
+    Cuando un ciudadano pide un análisis
+    Entonces el reporte pasa a "pendiente de revisión manual"
+    Y no se llama a la IA
+  ```
+- **HU-305** (M, 3) Como responsable quiero reutilizar el análisis de una foto idéntica, para no
+  pagar dos veces.
+- **HU-306** (S, 3) Como admin quiero ver el uso y el costo de IA del día y del mes, para decidir
+  cuándo ajustar los límites.
+
+**F3.3 Confirmación**
+- **HU-307** (M, 5) Como ciudadano quiero aceptar o corregir la sugerencia, para que el reporte sea
+  correcto.
+  ```gherkin
+  Escenario: corrijo la categoría
+    Dado que la IA sugirió "mobiliario urbano"
+    Cuando la cambio por "infraestructura vial"
+    Entonces se guardan ambas versiones en el historial del reporte
+  ```
+- **HU-308** (S, 5) Como equipo quiero un set de 30 fotos etiquetadas para evaluar la IA, para
+  elegir el modelo más económico que cumpla.
+
+## E4 — Mapa (H2)
+
+- **HU-401** (M, 5) Como ciudadano quiero ver los reportes publicados en un mapa, para conocer los
+  problemas de mi barrio.
+- **HU-402** (S, 3) Como ciudadano quiero filtrar por categoría y criticidad, para encontrar lo que
+  me interesa.
+- **HU-403** (M, 3) Como ciudadano quiero ver la ficha de un reporte, para conocer su detalle.
+- **HU-404** (M, 2) Como ciudadano quiero ver mis propios reportes y su estado, para saber en qué
+  van.
+
+## E5 — Moderación (H5)
+
+- **HU-501** (M, 5) Como moderador quiero una cola de reportes confirmados con su foto, para revisar
+  antes de publicar.
+- **HU-502** (M, 3) Como moderador quiero publicar u ocultar un reporte con un motivo, para mantener
+  la calidad y la privacidad.
+  ```gherkin
+  Escenario: ninguna foto se publica sin moderación
+    Dado un reporte confirmado
+    Cuando no ha sido moderado
+    Entonces no aparece en el mapa ni en GET /reports
+  ```
+- **HU-503** (M, 3) Como moderador quiero clasificar a mano los reportes sin análisis de IA, para
+  que la app funcione aunque no haya presupuesto.
+- **HU-504** (M, 2) Como responsable quiero que toda decisión de moderación quede auditada, para
+  garantizar la trazabilidad (PRD §13.4).
+
+## E6 — Juego (H4)
+
+- **HU-601** (M, 5) Como ciudadano quiero ganar XP cuando se publica mi reporte, para sentir que mi
+  aporte cuenta.
+  ```gherkin
+  Escenario: no se duplica la recompensa
+    Dado que mi reporte ya otorgó +50 XP
+    Cuando el evento de publicación se procesa de nuevo
+    Entonces mi XP no cambia
+  ```
+- **HU-602** (M, 3) Como ciudadano quiero ver mi nivel y cuánto me falta para el siguiente, para
+  tener una meta.
+- **HU-603** (M, 5) Como ciudadano quiero ver la temporada activa y sus misiones, para saber qué
+  hacer.
+- **HU-604** (S, 3) Como ciudadano quiero ganar XP al confirmar un reporte existente, para
+  incentivar la validación.
+
+## E7 — Vitrina para concursos (H6)
+
+- **HU-701** (S, 3) Como presentador quiero un modo demo con datos ficticios que se puedan
+  reiniciar, para mostrar la app sin datos reales.
+- **HU-702** (S, 3) Como jurado quiero un recorrido guiado de 3 minutos, para entender el valor de
+  la propuesta.
+- **HU-703** (C, 5) Como jurado quiero ver un adelanto del modo emergencia con puntos de encuentro,
+  para entender la visión completa.
+- **HU-704** (C, 5) Como ciudadano quiero un avatar básico, para personalizar mi perfil.
+
+## Plan de sprints (estimado, 1 persona)
+
+| Sprint | Hito | Historias | Puntos |
+|---|---|---|---|
+| S1 | H0 | HU-001…005, 007, 008 | 25 |
+| S2 | H1 | HU-101…106, 108 | 22 |
+| S3 | H2 | HU-201…205 | 20 |
+| S4 | H2 | HU-206, 401…404 | 18 |
+| S5 | H3 | HU-301…305 | 24 |
+| S6 | H3 + H5 | HU-307, 308, 501…504 | 23 |
+| S7 | H4 | HU-601…604 | 16 |
+| S8 | H6 | HU-006, 107, 306, 701, 702 | 15 |

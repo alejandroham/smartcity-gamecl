@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+coverage/
+reports/
+.vercel/
+.turbo/
+*.log
+.DS_Store
+
+# Secretos: nunca se commitean
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+postman/*.local-secrets.json
+
+# Generados
+packages/contracts/generated/
+postman/smartcity-gamecl.collection.json
+.stryker-tmp/
