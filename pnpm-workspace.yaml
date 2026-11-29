@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+  - database
+
+# Scripts de instalación: solo los que hacen falta. Telemetría bloqueada.
+allowBuilds:
+  "@swc/core": true
+  esbuild: true
+  "@scarf/scarf": false
+  vue-demi: false

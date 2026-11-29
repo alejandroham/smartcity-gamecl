@@ -1,0 +1,42 @@
+{
+  "name": "smartcity-gamecl",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^24.0.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @sc/api --filter @sc/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r test",
+    "quality": "pnpm quality:dup && pnpm quality:crap && pnpm quality:mutation",
+    "quality:dup": "jscpd",
+    "quality:crap": "node scripts/crap.mjs",
+    "quality:mutation": "node scripts/mutation.mjs",
+    "contracts:lint": "pnpm --filter @sc/contracts lint",
+    "contracts:generate": "pnpm --filter @sc/contracts generate",
+    "postman:build": "pnpm --filter @sc/contracts postman",
+    "docs:api": "pnpm --filter @sc/contracts portal",
+    "db:migrate": "pnpm --filter @sc/database migrate",
+    "db:seed": "pnpm --filter @sc/database seed",
+    "secrets:bundle": "node scripts/scan-bundle.mjs apps/web/dist"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "jscpd": "^5.4.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
