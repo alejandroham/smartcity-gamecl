@@ -2,7 +2,7 @@
 // CRAP(f) = comp(f)² · (1 − cov(f))³ + comp(f). Falla si alguna función llega a CRAP_MAX.
 // comp: complejidad ciclomática que reporta ESLint. cov: fracción de sentencias cubiertas de la función.
 // Requiere haber corrido antes `pnpm -r test:coverage` (genera coverage/coverage-final.json).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { relative } from 'node:path';
 import { ESLint } from 'eslint';
 
@@ -65,4 +65,4 @@ async function main() {
   if (failing.length) process.exit(1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (import.meta.filename === realpathSync(process.argv[1])) await main();

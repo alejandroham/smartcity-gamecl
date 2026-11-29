@@ -1,6 +1,6 @@
 // Escanea el bundle de apps/web en busca de secretos (CLAUDE.md regla 1, docs/SECURITY.md).
 // Uso: node scripts/scan-bundle.mjs apps/web/dist
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, realpathSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 export const PATTERNS = [
@@ -37,4 +37,4 @@ function main(dir) {
   if (findings.length) process.exit(1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main(process.argv[2]);
+if (import.meta.filename === realpathSync(process.argv[1])) main(process.argv[2]);

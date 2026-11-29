@@ -28,6 +28,34 @@ export function sqlFiles(dir) {
  * Si una migración ya aplicada cambió, se detiene: las migraciones no se editan, se agregan.
  */
 export async function migrate(sql, dir = MIGRATIONS_DIR) {
+  // Un lock de sesión serializa corridas simultáneas (dos terminales, dos jobs). Necesita una
+  // conexión reservada: el lock pertenece a la conexión, no al pool.
+  const conn = await sql.reserve();
+  try {
+    await conn`SELECT pg_advisory_lock(${MIGRATION_LOCK_KEY})`;
+    return await applyPending(conn, dir);
+  } finally {
+    await conn`SELECT pg_advisory_unlock(${MIGRATION_LOCK_KEY})`;
+    conn.release();
+  }
+}
+
+/** Clave arbitraria y fija del lock de migraciones (cabe en bigint). */
+const MIGRATION_LOCK_KEY = 8108_0001;
+
+/** Transacción explícita: las conexiones reservadas de `postgres` no tienen begin(). */
+async function inTransaction(conn, work) {
+  await conn`BEGIN`;
+  try {
+    await work();
+    await conn`COMMIT`;
+  } catch (error) {
+    await conn`ROLLBACK`;
+    throw error;
+  }
+}
+
+async function applyPending(sql, dir) {
   await sql`CREATE TABLE IF NOT EXISTS schema_migrations (
     version text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`;
   await sql`REVOKE ALL ON schema_migrations FROM PUBLIC`;
@@ -37,9 +65,9 @@ export async function migrate(sql, dir = MIGRATIONS_DIR) {
     const previous = applied.get(file.name);
     if (previous && previous !== file.checksum) throw new Error(`La migración ${file.name} cambió después de aplicarse.`);
     if (previous) continue;
-    await sql.begin(async (tx) => {
-      await tx.unsafe(file.sql);
-      await tx`INSERT INTO schema_migrations (version, checksum) VALUES (${file.name}, ${file.checksum})`;
+    await inTransaction(sql, async () => {
+      await sql.unsafe(file.sql);
+      await sql`INSERT INTO schema_migrations (version, checksum) VALUES (${file.name}, ${file.checksum})`;
     });
     done.push(file.name);
   }

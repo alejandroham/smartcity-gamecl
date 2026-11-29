@@ -47,6 +47,8 @@ export class ProblemError extends Error {
     readonly code: ProblemCode,
     readonly detail?: string,
     readonly errors?: readonly FieldError[],
+    /** Segundos de espera para Retry-After en respuestas 429. Nunca se mezcla con `detail`. */
+    readonly retryAfterSeconds?: number,
   ) {
     super(code);
     this.name = 'ProblemError';

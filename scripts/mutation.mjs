@@ -1,7 +1,7 @@
 // Gate de mutación (ub-mode "mutator", docs/QUALITY.md): Stryker solo sobre domain/ y application/.
 // Mientras no exista ninguna de esas carpetas no hay nada que mutar y el gate pasa explicando por qué.
 import { execFileSync } from 'node:child_process';
-import { globSync } from 'node:fs';
+import { globSync, realpathSync } from 'node:fs';
 
 export const TARGETS = ['apps/api/src/**/domain/**/*.ts', 'apps/api/src/**/application/**/*.ts'];
 
@@ -19,4 +19,4 @@ function main() {
   execFileSync('pnpm', ['--filter', '@sc/api', 'exec', 'stryker', 'run'], { stdio: 'inherit' });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (import.meta.filename === realpathSync(process.argv[1])) main();

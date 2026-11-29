@@ -1,8 +1,9 @@
 // PostgreSQL 17 + PostGIS local en un contenedor Podman (ADR-0009, docs/DESARROLLO-LOCAL.md).
 // Uso: pnpm db:local <setup|start|stop|status|reset>
 // Nada se instala en macOS: la base vive en el volumen "smartcity-pgdata" dentro de la máquina de Podman.
+import { realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 import { migrate, seed } from './lib.mjs';
 
@@ -127,7 +128,7 @@ async function reset() {
 
 const COMMANDS = { setup, start, stop, status, reset };
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.filename === realpathSync(process.argv[1])) {
   const command = COMMANDS[process.argv[2]];
   if (!command) {
     console.error(`Uso: pnpm db:local <${Object.keys(COMMANDS).join('|')}>`);

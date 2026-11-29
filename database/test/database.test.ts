@@ -24,6 +24,19 @@ describe.skipIf(!url)('base de datos', () => {
   });
   afterAll(() => sql?.end());
 
+  it('dos migraciones concurrentes no chocan: una aplica y la otra espera', async () => {
+    await sql.unsafe('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    const a = postgres(url!, { max: 1, onnotice: () => {} });
+    const b = postgres(url!, { max: 1, onnotice: () => {} });
+    try {
+      const [first, second] = await Promise.all([migrate(a), migrate(b)]);
+      expect([...first, ...second].sort()).toEqual(sqlFiles(MIGRATIONS_DIR).map((f) => f.name));
+    } finally {
+      await Promise.all([a.end(), b.end()]);
+    }
+    await seed(sql);
+  });
+
   it('las migraciones son idempotentes: la segunda pasada no aplica nada', async () => {
     expect(await migrate(sql)).toEqual([]);
   });
@@ -48,9 +61,12 @@ describe.skipIf(!url)('base de datos', () => {
   });
 
   it('el rol anon no puede leer ninguna tabla', async () => {
-    const granted = await sql`SELECT t FROM unnest(${TABLES}::text[]) AS t
-                              WHERE has_table_privilege('anon', 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE')`;
-    expect(granted).toEqual([]);
+    // Todas las tablas del esquema, incluidas las que crean extensiones (spatial_ref_sys de PostGIS).
+    const granted = await sql`SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace
+                              AND relkind IN ('r', 'v', 'm', 'p')
+                              AND (has_table_privilege('anon', oid, 'SELECT,INSERT,UPDATE,DELETE')
+                                OR has_table_privilege('authenticated', oid, 'SELECT,INSERT,UPDATE,DELETE'))`;
+    expect(granted.map((r) => r.relname)).toEqual([]);
     for (const table of TABLES) {
       await expect(
         sql.begin(async (tx) => {
@@ -67,6 +83,10 @@ describe.skipIf(!url)('base de datos', () => {
       await tx`SET LOCAL ROLE app_api`;
       const rows = await tx`SELECT id FROM categories`;
       expect(rows).toHaveLength(8);
+      // Las consultas espaciales siguen funcionando con los permisos mínimos (migración 0002).
+      const [covered] = await tx`SELECT count(*)::int AS n FROM communes
+        WHERE ST_Covers(boundary, ST_SetSRID(ST_MakePoint(-73.105, -36.856), 4326)::geography)`;
+      expect(covered.n).toBe(1);
       await tx`INSERT INTO audit_logs (actor_role, action, target_type) VALUES ('system', 'test', 'test')`;
     });
     await expect(
@@ -85,6 +105,10 @@ describe.skipIf(!url)('base de datos', () => {
     };
     expect(await covers(-36.856, -73.105)).toBe(true); // Laguna Grande
     expect(await covers(-33.4489, -70.6693)).toBe(false); // Santiago
+    // Ribera este del Biobío: pertenecen a Concepción y Chiguayante, no a San Pedro de la Paz.
+    expect(await covers(-36.845, -73.055)).toBe(false); // Pedro de Valdivia, Concepción
+    expect(await covers(-36.827, -73.0498)).toBe(false); // Plaza de la Independencia, Concepción
+    expect(await covers(-36.905, -73.03)).toBe(false); // Chiguayante
   });
 
   it('la búsqueda espacial de comunas usa el índice GIST', async () => {

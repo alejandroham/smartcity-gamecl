@@ -40,3 +40,19 @@ test('la mutación ignora los archivos de prueba', () => {
   const glob = (pattern) => (pattern.includes('domain') ? ['a/domain/x.ts', 'a/domain/x.test.ts'] : []);
   assert.deepEqual(mutationTargets(glob), ['a/domain/x.ts']);
 });
+
+test('los gates se ejecutan aunque la ruta tenga espacios o tildes', async () => {
+  const { mkdtempSync, mkdirSync, copyFileSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const root = mkdtempSync(join(tmpdir(), 'Mis Proyectos Código '));
+  const scripts = join(root, 'scripts');
+  const dist = join(root, 'dist');
+  mkdirSync(scripts);
+  mkdirSync(dist);
+  copyFileSync(new URL('./scan-bundle.mjs', import.meta.url), join(scripts, 'scan-bundle.mjs'));
+  writeFileSync(join(dist, 'app.js'), `const k="${'sk-ant-'}api03-abcdefghijklmnop";`);
+  const run = spawnSync(process.execPath, [join(scripts, 'scan-bundle.mjs'), dist], { encoding: 'utf8' });
+  assert.equal(run.status, 1, 'el escáner debe correr y fallar al encontrar el secreto');
+});
