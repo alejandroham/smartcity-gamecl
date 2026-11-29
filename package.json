@@ -28,7 +28,8 @@
     "db:seed": "pnpm --filter @sc/database seed",
     "secrets:bundle": "node scripts/scan-bundle.mjs apps/web/dist",
     "test:scripts": "node --test scripts/scripts.test.mjs",
-    "test:coverage": "pnpm -r test:coverage"
+    "test:coverage": "pnpm -r test:coverage",
+    "db:local": "pnpm --filter @sc/database local"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

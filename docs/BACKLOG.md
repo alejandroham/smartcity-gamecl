@@ -37,6 +37,8 @@ Prioridad MoSCoW: M (must), S (should), C (could).
   ```
 - **HU-003** (M, 3) Como desarrollador quiero que web y api se desplieguen en Vercel con preview por
   PR, para probar cada cambio en un entorno real.
+  _Postergada a S8 (decisión del 2026-11-29): primero todo en local; Supabase y Vercel se crean al
+  pasar a la etapa de demo. Ver `docs/DESARROLLO-LOCAL.md`._
 
 **F0.2 Base de datos**
 - **HU-004** (M, 5) Como desarrollador quiero migraciones versionadas con PostGIS y RLS deny-all,
@@ -244,11 +246,11 @@ Prioridad MoSCoW: M (must), S (should), C (could).
 
 | Sprint | Hito | Historias | Puntos |
 |---|---|---|---|
-| S1 | H0 | HU-001…005, 007, 008 | 25 |
+| S1 | H0 | HU-001, 002, 004, 005, 007, 008 | 22 |
 | S2 | H1 | HU-101…106, 108 | 22 |
 | S3 | H2 | HU-201…205 | 20 |
 | S4 | H2 | HU-206, 401…404 | 18 |
 | S5 | H3 | HU-301…305 | 24 |
 | S6 | H3 + H5 | HU-307, 308, 501…504 | 23 |
 | S7 | H4 | HU-601…604 | 16 |
-| S8 | H6 | HU-006, 107, 306, 701, 702 | 15 |
+| S8 | H6 | HU-003, 006, 107, 306, 701, 702 | 18 |

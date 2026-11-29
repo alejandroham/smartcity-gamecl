@@ -1,7 +1,7 @@
 id,tipo,epica,feature,titulo,prioridad,puntos,hito,sprint
 HU-001,story,E0,F0.1,Monorepo pnpm con web api y packages,M,3,H0,S1
 HU-002,story,E0,F0.1,CI con quality gates y gitleaks,M,5,H0,S1
-HU-003,story,E0,F0.1,Despliegue en Vercel con preview por PR,M,3,H0,S1
+HU-003,story,E0,F0.1,Despliegue en Vercel con preview por PR,M,3,H0,S8
 HU-004,story,E0,F0.2,Migraciones versionadas con PostGIS y RLS deny-all,M,5,H0,S1
 HU-005,story,E0,F0.2,Seeds de territorio y categorías,M,3,H0,S1
 HU-006,story,E0,F0.2,Respaldos nocturnos cifrados,S,3,H0,S8

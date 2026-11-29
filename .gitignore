@@ -23,3 +23,6 @@ postman/smartcity-gamecl.collection.json
 
 # Portal de especificaciones (generado por pnpm docs:api)
 apps/web/public/docs/api/
+
+# PostgreSQL local de desarrollo (pnpm db:local)
+.local/

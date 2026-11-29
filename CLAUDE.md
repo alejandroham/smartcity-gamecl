@@ -10,7 +10,10 @@ Una PWA ciudadana para San Pedro de la Paz: el ciudadano reporta un problema urb
 ubicación, la IA lo clasifica, el ciudadano confirma, el reporte aparece en el mapa y gana XP.
 Alcance exacto: `docs/MVP.md`. Arquitectura: `docs/ARCHITECTURE.md`.
 
-## Stack (primera etapa: todo en Vercel, sin contenedores)
+## Stack (hoy: todo en local; después Vercel + Supabase, sin contenedores)
+
+Etapa actual: desarrollo 100 % local (`docs/DESARROLLO-LOCAL.md`). Vercel y Supabase se crean en la
+etapa de demo (HU-003, S8).
 
 - `apps/web`: React + TypeScript + Vite + Tailwind, PWA, MapLibre GL.
 - `apps/api`: NestJS + TypeScript desplegado como Vercel Function (Fluid compute).
@@ -80,6 +83,7 @@ pnpm install
 pnpm dev            # web + api en local
 pnpm test           # unit + integración
 pnpm quality        # complejidad, duplicación, mutación, secretos
+pnpm db:local setup # PostgreSQL + PostGIS local (docs/DESARROLLO-LOCAL.md)
 pnpm db:migrate     # aplica migraciones
 pnpm contracts:lint # valida openapi.yaml
 pnpm postman:build  # regenera la colección Postman desde OpenAPI

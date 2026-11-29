@@ -13,6 +13,7 @@ la persona confirma, el reporte aparece en el mapa y suma experiencia en una tem
 | Documento | Contenido |
 |---|---|
 | [CLAUDE.md](CLAUDE.md) | Reglas de trabajo para personas y agentes |
+| [docs/DESARROLLO-LOCAL.md](docs/DESARROLLO-LOCAL.md) | Levantar todo en la máquina (base, api, web) |
 | [docs/PRD-v3.md](docs/PRD-v3.md) | Documento rector del producto |
 | [docs/MVP.md](docs/MVP.md) | Qué entra y qué no en el MVP, hitos y demo |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagramas C4, secuencias, despliegue y modelo de datos |
@@ -27,4 +28,11 @@ la persona confirma, el reporte aparece en el mapa y suma experiencia en una tem
 
 ## Estado
 
-Fase de definición. El código parte en el Hito 0 (ver `docs/MVP.md`).
+Hito 0 (Sprint 1) en revisión. Desarrollo 100 % local por ahora; Supabase y Vercel llegan en la
+etapa de demo. Para empezar:
+
+```bash
+pnpm install
+pnpm db:local setup
+pnpm dev
+```
