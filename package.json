@@ -26,7 +26,9 @@
     "docs:api": "pnpm --filter @sc/contracts portal",
     "db:migrate": "pnpm --filter @sc/database migrate",
     "db:seed": "pnpm --filter @sc/database seed",
-    "secrets:bundle": "node scripts/scan-bundle.mjs apps/web/dist"
+    "secrets:bundle": "node scripts/scan-bundle.mjs apps/web/dist",
+    "test:scripts": "node --test scripts/scripts.test.mjs",
+    "test:coverage": "pnpm -r test:coverage"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

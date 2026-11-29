@@ -6,6 +6,6 @@ export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
-    coverage: { provider: 'v8', reporter: ['text', 'json'], include: ['src/**/*.ts'], exclude: ['src/main.ts'] },
+    coverage: { provider: 'v8', reporter: ['text', 'json'], include: ['src/**/*.ts'], exclude: ['src/main.ts', 'src/**/*.test.ts'] },
   },
 });

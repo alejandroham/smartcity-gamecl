@@ -1,0 +1,66 @@
+# CI de smartcity-gamecl: ningún PR se mergea sin que todo esto pase (docs/QUALITY.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Escaneo de secretos (gitleaks)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  checks:
+    name: Tipos, lint, contrato, pruebas y quality gates
+    runs-on: ubuntu-24.04
+    env:
+      # Base desechable local del runner (sin Docker): PostgreSQL del sistema + PostGIS por apt.
+      DATABASE_TEST_ADMIN_URL: postgres://postgres:postgres@localhost:5432/sc_test
+      REQUIRE_DB: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PostgreSQL + PostGIS
+        run: |
+          sudo apt-get update -qq
+          PG=$(ls /usr/lib/postgresql | sort -n | tail -1)
+          sudo apt-get install -y -qq "postgresql-$PG-postgis-3"
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres';"
+          sudo -u postgres createdb sc_test
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm contracts:lint
+      - run: pnpm --filter @sc/contracts test
+      - run: pnpm test:scripts
+      - run: pnpm test:coverage
+      - run: pnpm --filter @sc/database test
+      - name: Quality gates (duplicación, CRAP, mutación)
+        run: pnpm quality
+      - name: Build y escaneo del bundle
+        run: |
+          pnpm build
+          pnpm secrets:bundle

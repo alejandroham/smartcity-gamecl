@@ -51,7 +51,7 @@ TypeScript:
   - mutation testing con Stryker en `domain/`: los mutantes sobrevivientes se matan o se justifican,
   - `tsc --noEmit`, lint y tests en verde,
   - escaneo de secretos (gitleaks).
-- Cuando ub-mode nombra sus herramientas, aquí equivalen a: **crapper** → `scripts/crap.ts`
+- Cuando ub-mode nombra sus herramientas, aquí equivalen a: **crapper** → `scripts/crap.mjs`
   (complejidad + cobertura), **dryer** → `jscpd`, **mutator** → Stryker. Detalle en `docs/QUALITY.md`.
 - Glosario del dominio (lo pide ub-mode): `docs/GLOSARIO.md`. Todo término nuevo se agrega ahí.
 - Commits pequeños y ordenados. El mensaje dice por qué, qué cambió y cómo se verificó.
