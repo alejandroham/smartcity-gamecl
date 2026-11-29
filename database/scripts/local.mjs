@@ -1,17 +1,16 @@
-// PostgreSQL + PostGIS local para desarrollo, sin Docker (docs/DESARROLLO-LOCAL.md).
+// PostgreSQL 17 + PostGIS local en un contenedor Podman (ADR-0009, docs/DESARROLLO-LOCAL.md).
 // Uso: pnpm db:local <setup|start|stop|status|reset>
-// Los datos viven en .local/pgdata (ignorado por git). Solo escucha en localhost.
+// Nada se instala en macOS: la base vive en el volumen "smartcity-pgdata" dentro de la máquina de Podman.
 import { execFileSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
-import { delimiter } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import postgres from 'postgres';
 import { migrate, seed } from './lib.mjs';
 
 export const PORT = 54329;
-export const DATA_DIR = fileURLToPath(new URL('../../.local/pgdata', import.meta.url));
-const LOG_FILE = fileURLToPath(new URL('../../.local/postgres.log', import.meta.url));
-const PG_BIN_CANDIDATES = ['/opt/homebrew/opt/postgresql@18/bin', '/usr/local/opt/postgresql@18/bin'];
+const IMAGE = 'localhost/smartcity-postgis:17';
+const CONTAINER = 'smartcity-db';
+const VOLUME = 'smartcity-pgdata';
+const CONTAINERFILE_DIR = fileURLToPath(new URL('..', import.meta.url));
 const DATABASES = { dev: 'smartcity', test: 'smartcity_test' };
 // Rol con LOGIN que hereda los permisos mínimos de app_api: la API local se conecta igual que en producción.
 const API_LOGIN_ROLE = 'app_api_local';
@@ -21,35 +20,61 @@ export const urls = {
   api: (db) => `postgres://${API_LOGIN_ROLE}@localhost:${PORT}/${db}`,
 };
 
-function pg(command, args, options = {}) {
-  const env = { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8', PATH: [...PG_BIN_CANDIDATES, process.env.PATH].join(delimiter) };
-  return execFileSync(command, args, { env, stdio: 'pipe', encoding: 'utf8', ...options });
+function podman(...args) {
+  try {
+    return execFileSync('podman', args, { stdio: 'pipe', encoding: 'utf8' }).trim();
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new Error('No se encontró podman. Ver docs/DESARROLLO-LOCAL.md §1.', { cause: error });
+    throw new Error(`podman ${args[0]} falló: ${String(error.stderr ?? '').trim()}`, { cause: error });
+  }
 }
 
-function isRunning() {
+function succeeds(...args) {
   try {
-    pg('pg_ctl', ['-D', DATA_DIR, 'status']);
+    podman(...args);
     return true;
   } catch {
     return false;
   }
 }
 
-function init() {
-  if (existsSync(DATA_DIR)) return;
-  // trust solo es aceptable porque el servidor escucha únicamente en localhost y es de desarrollo.
-  pg('initdb', ['-D', DATA_DIR, '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C']);
+function ensureMachine() {
+  const running = podman('machine', 'list', '--format', '{{.Running}}').split('\n').includes('true');
+  if (!running) throw new Error('La máquina de Podman está detenida. Ejecuta: podman machine start');
 }
 
-function start() {
-  init();
-  if (!isRunning()) pg('pg_ctl', ['-D', DATA_DIR, '-l', LOG_FILE, '-w', '-o', `-p ${PORT} -c listen_addresses=localhost -k /tmp`, 'start']);
-  console.log(`PostgreSQL local en localhost:${PORT}`);
+function ensureImage() {
+  if (succeeds('image', 'exists', IMAGE)) return;
+  console.log(`Construyendo ${IMAGE} (solo la primera vez)...`);
+  podman('build', '-t', IMAGE, '-f', `${CONTAINERFILE_DIR}/Containerfile`, CONTAINERFILE_DIR);
+}
+
+function runContainer() {
+  // Solo escucha en 127.0.0.1 del Mac. trust es aceptable únicamente por eso y por ser de desarrollo.
+  podman('run', '-d', '--name', CONTAINER, '-p', `127.0.0.1:${PORT}:5432`, '-v', `${VOLUME}:/var/lib/postgresql/data`,
+    '-e', 'POSTGRES_HOST_AUTH_METHOD=trust', '-e', 'LANG=C.UTF-8', IMAGE);
+}
+
+async function waitUntilReady(attempts = 60) {
+  for (let i = 0; i < attempts; i++) {
+    if (succeeds('exec', CONTAINER, 'pg_isready', '-U', 'postgres', '-h', 'localhost')) return;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`PostgreSQL no respondió a tiempo. Revisa: podman logs ${CONTAINER}`);
+}
+
+async function start() {
+  ensureMachine();
+  ensureImage();
+  if (!succeeds('container', 'exists', CONTAINER)) runContainer();
+  else podman('start', CONTAINER);
+  await waitUntilReady();
+  console.log(`PostgreSQL + PostGIS en localhost:${PORT} (contenedor ${CONTAINER})`);
 }
 
 function stop() {
-  if (isRunning()) pg('pg_ctl', ['-D', DATA_DIR, '-w', 'stop']);
-  console.log('PostgreSQL local detenido.');
+  if (succeeds('container', 'exists', CONTAINER)) podman('stop', CONTAINER);
+  console.log('PostgreSQL local detenido. Para liberar la RAM de la máquina: podman machine stop');
 }
 
 async function ensureDatabase(name) {
@@ -78,7 +103,7 @@ async function prepareDev() {
 }
 
 async function setup() {
-  start();
+  await start();
   for (const name of Object.values(DATABASES)) await ensureDatabase(name);
   await prepareDev();
   console.log('\nListo. Copia en apps/api/.env (no se commitea):');
@@ -88,22 +113,30 @@ async function setup() {
 }
 
 function status() {
-  console.log(isRunning() ? `Corriendo en localhost:${PORT} (${DATA_DIR})` : 'Detenido.');
+  const state = succeeds('container', 'exists', CONTAINER)
+    ? podman('container', 'inspect', CONTAINER, '--format', '{{.State.Status}}')
+    : 'no creado';
+  console.log(`Contenedor ${CONTAINER}: ${state} (localhost:${PORT}, volumen ${VOLUME})`);
 }
 
 async function reset() {
-  stop();
-  rmSync(DATA_DIR, { recursive: true, force: true });
+  if (succeeds('container', 'exists', CONTAINER)) podman('rm', '-f', CONTAINER);
+  if (succeeds('volume', 'exists', VOLUME)) podman('volume', 'rm', VOLUME);
   await setup();
 }
 
 const COMMANDS = { setup, start, stop, status, reset };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const command = COMMANDS[process.argv[2]];
   if (!command) {
     console.error(`Uso: pnpm db:local <${Object.keys(COMMANDS).join('|')}>`);
     process.exit(1);
   }
-  await command();
+  try {
+    await command();
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
 }

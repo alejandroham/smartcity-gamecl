@@ -4,25 +4,37 @@ Etapa actual: **todo corre en la máquina**. Supabase y Vercel se crean al pasar
 (HU-003, sprint S8). El código ya es portable: la base es PostgreSQL + PostGIS puro y la API no
 depende de nada propio de Supabase (ADR-0002).
 
-## 1. Requisitos (macOS, una sola vez)
+## 1. Requisitos (macOS, una sola vez, sin Homebrew)
+
+| Herramienta | Cómo se instala | Para qué |
+|---|---|---|
+| Podman | `podman-installer-macos-arm64.pkg` desde github.com/containers/podman/releases | La base de datos, en contenedor |
+| pnpm | `curl -fsSL https://get.pnpm.io/install.sh \| sh -` | Dependencias y comandos; trae Node 24 (`devEngines`) |
+| gh (opcional) | `.pkg` desde github.com/cli/cli/releases | PRs, issues y tablero |
+
+El instalador de Podman no agrega `/opt/podman/bin` al PATH de las pestañas interactivas: agrega
+`export PATH="/opt/podman/bin:$PATH"` a `~/.zshrc`. Luego, una sola vez, crea la máquina:
 
 ```bash
-brew install pnpm postgresql@18 postgis gitleaks
+podman machine init --cpus 2 --memory 2048 --disk-size 20
+podman machine start
 ```
 
-Node 24 lo descarga pnpm automáticamente (`devEngines` en `package.json`); no hace falta nvm.
+`podman machine stop` libera la RAM cuando no estás trabajando. Nada más se instala en macOS (ADR-0009).
 
-## 2. Base de datos local
+## 2. Base de datos local (Podman)
 
 ```bash
 pnpm install
 pnpm db:local setup
 ```
 
-`setup` crea `.local/pgdata` (ignorado por git), levanta PostgreSQL en `localhost:54329`, crea las
-bases `smartcity` (desarrollo) y `smartcity_test` (pruebas), aplica migraciones y seeds y crea el rol
-`app_api_local`, que tiene **los mismos permisos mínimos que la API tendrá en producción**. Es
-idempotente: se puede repetir.
+`setup` construye la primera vez la imagen `localhost/smartcity-postgis:17` desde
+`database/Containerfile` (PostgreSQL 17 oficial + PostGIS 3, la misma versión mayor que Supabase) y
+levanta el contenedor `smartcity-db` en `127.0.0.1:54329`. Los datos quedan en el volumen
+`smartcity-pgdata`. Además crea las bases `smartcity` (desarrollo) y `smartcity_test` (pruebas),
+aplica migraciones y seeds y crea el rol `app_api_local`, que tiene **los mismos permisos mínimos que
+la API tendrá en producción**. Es idempotente: se puede repetir.
 
 Al final imprime las variables. Cópialas en `apps/api/.env` (nunca se commitea):
 
@@ -34,12 +46,20 @@ DATABASE_TEST_ADMIN_URL=postgres://postgres@localhost:54329/smartcity_test
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm db:local start` / `stop` / `status` | Levanta, detiene o consulta el servidor |
-| `pnpm db:local reset` | Borra `.local/pgdata` y vuelve a hacer `setup` |
+| `pnpm db:local start` / `stop` / `status` | Levanta, detiene o consulta el contenedor |
+| `pnpm db:local reset` | Borra el contenedor y el volumen y vuelve a hacer `setup` |
 | `pnpm db:migrate` / `pnpm db:seed` | Migraciones y seeds sobre `DATABASE_ADMIN_URL` |
+| `podman exec -it smartcity-db psql -U postgres smartcity` | Consola SQL, sin instalar psql en macOS |
 
-El servidor escucha solo en `localhost` y usa autenticación `trust`: es aceptable únicamente
-porque es local. En Supabase la conexión irá con contraseña y TLS.
+El contenedor usa autenticación `trust`: es aceptable únicamente porque solo escucha en `127.0.0.1`
+y es de desarrollo. En Supabase la conexión irá con contraseña y TLS.
+
+### Dejar el equipo limpio
+
+```bash
+podman rm -f smartcity-db && podman volume rm smartcity-pgdata   # solo la base
+podman machine rm                                                 # toda la máquina de Podman
+```
 
 ## 3. Levantar la app
 
@@ -56,16 +76,16 @@ La misma secuencia que el CI (`docs/QUALITY.md` §4):
 ```bash
 DATABASE_TEST_ADMIN_URL=postgres://postgres@localhost:54329/smartcity_test REQUIRE_DB=1 \
   sh -c 'pnpm typecheck && pnpm lint && pnpm contracts:lint && pnpm test:scripts && pnpm test:coverage && pnpm --filter @sc/database test && pnpm quality && pnpm build && pnpm secrets:bundle'
-gitleaks git . --redact
 ```
 
 Las pruebas de `database/` **borran el esquema** de la base que reciben: úsalas solo con `smartcity_test`.
+El escaneo de secretos (gitleaks) corre en el CI sobre todo el historial; no hace falta instalarlo.
 
 ## 5. Servicios externos en local
 
 | Servicio | En local | Al pasar a demo |
 |---|---|---|
-| PostgreSQL + PostGIS | `pnpm db:local` | Supabase (proyectos dev y prod) |
+| PostgreSQL + PostGIS | `pnpm db:local` (Podman) | Supabase (proyectos dev y prod) |
 | Storage de fotos | pendiente (HU-2xx): carpeta local ignorada por git detrás de la misma interfaz | Supabase Storage, bucket privado |
 | Correo OTP | pendiente (HU-101): el código se muestra en la consola de la API, nunca en la respuesta | proveedor de correo con cuota |
 | IA | pendiente (HU-3xx): analizador falso determinista; el real solo con `AI_API_KEY` | modelo según ADR-0005 |

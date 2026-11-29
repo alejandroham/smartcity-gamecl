@@ -29,7 +29,7 @@ la persona confirma, el reporte aparece en el mapa y suma experiencia en una tem
 ## Estado
 
 Hito 0 (Sprint 1) en revisión. Desarrollo 100 % local por ahora; Supabase y Vercel llegan en la
-etapa de demo. Para empezar:
+etapa de demo. Para empezar (requiere Podman y pnpm, ver [docs/DESARROLLO-LOCAL.md](docs/DESARROLLO-LOCAL.md)):
 
 ```bash
 pnpm install

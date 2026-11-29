@@ -22,7 +22,8 @@ etapa de demo (HU-003, S8).
 - ORM/migraciones: Drizzle con migraciones SQL versionadas en `database/migrations` (portables a
   PostgreSQL puro).
 - Contratos: `packages/contracts/openapi.yaml` es la fuente de verdad (contract-first). Ver ADR-0004.
-- Contenedores (Podman) quedan para una etapa posterior. Ver ADR-0001.
+- En local, la base corre en Podman (`pnpm db:local`, ADR-0009); el resto corre en macOS con pnpm.
+  Desplegar con contenedores queda para una etapa posterior (ADR-0001).
 
 ## Reglas que no se negocian
 
