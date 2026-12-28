@@ -22,7 +22,7 @@ y el resultado se pega en la descripción del PR. Un solo "falla" bloquea el mer
 - [ ] Ante un recurso ajeno se responde 404, no 403, si revelar su existencia filtra información.
 
 ## Datos personales
-- [ ] Las respuestas usan mapeadores de lista blanca. No aparece `email`, `name`, `ip`, `authorId`,
+- [ ] Las respuestas usan mapeadores de lista blanca. No aparece `email`, `fullName`, `ip`, `authorId`,
       `gpsAccuracyM` ni la ubicación del usuario.
 - [ ] No se agregan columnas con datos personales fuera de `private_user_data`.
 - [ ] Los logs nuevos no incluyen cuerpos de petición, tokens, cookies ni coordenadas exactas.

@@ -37,6 +37,8 @@ Prioridad MoSCoW: M (must), S (should), C (could).
   ```
 - **HU-003** (M, 3) Como desarrollador quiero que web y api se desplieguen en Vercel con preview por
   PR, para probar cada cambio en un entorno real.
+  _Postergada a S11, el sprint final (decisión del 2026-11-29; era S8 antes del ADR-0010): primero
+  todo en local; Supabase y Vercel se crean al pasar a la etapa de demo. Ver `docs/DESARROLLO-LOCAL.md`._
 
 **F0.2 Base de datos**
 - **HU-004** (M, 5) Como desarrollador quiero migraciones versionadas con PostGIS y RLS deny-all,
@@ -135,8 +137,20 @@ Prioridad MoSCoW: M (must), S (should), C (could).
     Cuando se guarda
     Entonces la imagen almacenada no contiene EXIF
   ```
-- **HU-205** (M, 2) Como plataforma quiero rechazar ubicaciones fuera de la comuna, para mantener el
-  alcance del piloto.
+- **HU-205** (M, 2) Como plataforma quiero rechazar ubicaciones fuera de las comunas activas, para
+  mantener el alcance del piloto.
+- **HU-207** (M, 3) Como ciudadano quiero accesos rápidos por tipo de problema, para reportar en pocos
+  toques. Incluye agregar la subcategoría "rayado" al catálogo.
+  ```gherkin
+  Escenario: reporto un hoyo desde el mapa
+    Dado que tengo sesión iniciada
+    Cuando toco "Reportar" y elijo "Hoyo"
+    Entonces se abre la foto con la subcategoría "bache" ya elegida
+
+  Escenario: no tengo sesión
+    Cuando toco "Reportar" sin haber ingresado
+    Entonces se me pide ingresar y luego vuelvo al tipo que elegí
+  ```
 
 **F2.2 Duplicados**
 - **HU-206** (M, 5) Como ciudadano quiero ver si ya existe un reporte igual cerca, para sumarme en
@@ -195,11 +209,68 @@ Prioridad MoSCoW: M (must), S (should), C (could).
 - **HU-403** (M, 3) Como ciudadano quiero ver la ficha de un reporte, para conocer su detalle.
 - **HU-404** (M, 2) Como ciudadano quiero ver mis propios reportes y su estado, para saber en qué
   van.
+- **HU-405** (M, 3) Como ciudadano quiero que la app abra en el mapa y se ubique donde estoy, para
+  empezar de inmediato.
+  ```gherkin
+  Escenario: el mapa no espera al GPS
+    Cuando abro la app
+    Entonces veo el mapa y los accesos rápidos antes de que responda el GPS
+
+  Escenario: estoy fuera de las comunas activas
+    Dado que ingresé y permití el GPS
+    Cuando mi posición no está en una comuna activa
+    Entonces veo "Aún no llegamos a tu comuna" y puedo explorar una activa
+    Y mi posición no se envía a la API
+
+  Escenario: no permito el GPS
+    Cuando niego el permiso
+    Entonces puedo elegir entre las comunas activas
+  ```
+- **HU-406** (M, 8) Como ciudadano quiero indicar en terreno si un problema sigue ahí o ya se
+  arregló, para mantener el mapa al día. Exige GPS y una foto del momento (ADR-0010).
+  ```gherkin
+  Escenario: confirmo estando cerca
+    Dado un reporte publicado que no es mío
+    Y estoy a 60 m de su punto, que pudo ajustarse a mano
+    Cuando indico "Sigue ahí" y tomo una foto
+    Entonces mi confirmación queda pendiente de moderación
+    Y mis coordenadas no se guardan
+
+  Escenario: estoy lejos
+    Dado que estoy a 500 m del punto
+    Cuando intento confirmar
+    Entonces la acción es rechazada y se me pide acercarme
+
+  Escenario: el GPS es impreciso o no está permitido
+    Cuando la precisión supera los 50 m o niego el permiso
+    Entonces no puedo confirmar y se me explica por qué
+
+  Escenario: no puedo confirmar mi propio reporte
+    Cuando intento confirmar un reporte mío
+    Entonces la acción es rechazada y no gano XP ni créditos
+  ```
+- **HU-407** (M, 3) Como ciudadano quiero saber que un problema que reporté o confirmé fue resuelto,
+  para ver el efecto de mi aporte.
+  ```gherkin
+  Escenario: primer aviso de reparación
+    Cuando moderación acepta el primer "ya se arregló"
+    Entonces el reporte pasa a "resolución pendiente de verificación"
+
+  Escenario: la comunidad verifica la solución
+    Dado un reporte con 2 avisos aceptados de "ya se arregló"
+    Cuando se acepta el de una tercera persona, y ninguna es la autora
+    Entonces el reporte pasa a "solución verificada"
+    Y quienes aportaron ven el aviso dentro de la app
+
+  Escenario: avisos repetidos de la misma persona
+    Cuando una persona avisa tres veces "ya se arregló"
+    Entonces cuenta una sola vez
+  ```
 
 ## E5 — Moderación (H5)
 
-- **HU-501** (M, 5) Como moderador quiero una cola de reportes confirmados con su foto, para revisar
-  antes de publicar.
+- **HU-501** (M, 5) Como moderador quiero una cola de reportes y confirmaciones con su foto, para
+  revisar antes de publicar.
 - **HU-502** (M, 3) Como moderador quiero publicar u ocultar un reporte con un motivo, para mantener
   la calidad y la privacidad.
   ```gherkin
@@ -229,6 +300,43 @@ Prioridad MoSCoW: M (must), S (should), C (could).
   hacer.
 - **HU-604** (S, 3) Como ciudadano quiero ganar XP al confirmar un reporte existente, para
   incentivar la validación.
+- **HU-605** (M, 5) Como ciudadano quiero ganar créditos por aportes validados, para gastarlos sin
+  perder mi nivel. Montos del PRD §17.5.
+  ```gherkin
+  Escenario: el XP y los créditos son independientes
+    Dado que tengo 100 XP y 50 créditos
+    Cuando gasto 30 créditos
+    Entonces tengo 100 XP y 20 créditos
+
+  Escenario: el evento se procesa dos veces
+    Cuando la publicación de un reporte se procesa de nuevo
+    Entonces mis créditos no cambian
+  ```
+- **HU-606** (M, 8) Como ciudadano quiero crear y vestir a mi personaje pixel art, para
+  sentirlo propio.
+  _Reemplaza a HU-704._
+  ```gherkin
+  Escenario: equipo un artículo
+    Dado que tengo una polera
+    Cuando la equipo
+    Entonces mi personaje la muestra en el perfil y en mi mapa
+
+  Escenario: artículo que no tengo
+    Cuando intento equipar un artículo que no es mío
+    Entonces la acción es rechazada
+  ```
+- **HU-607** (M, 5) Como ciudadano quiero obtener artículos con mis créditos, para personalizar a mi
+  personaje.
+  ```gherkin
+  Escenario: créditos insuficientes
+    Dado que tengo 10 créditos
+    Cuando intento obtener un artículo de 50
+    Entonces la compra es rechazada y mi saldo no cambia
+
+  Escenario: doble toque
+    Cuando la misma compra llega dos veces
+    Entonces se descuenta una sola vez
+  ```
 
 ## E7 — Vitrina para concursos (H6)
 
@@ -238,17 +346,102 @@ Prioridad MoSCoW: M (must), S (should), C (could).
   la propuesta.
 - **HU-703** (C, 5) Como jurado quiero ver un adelanto del modo emergencia con puntos de encuentro,
   para entender la visión completa.
-- **HU-704** (C, 5) Como ciudadano quiero un avatar básico, para personalizar mi perfil.
+- **HU-704** — Reemplazada por HU-606 (ADR-0010).
+
+## E8 — Administración (H7)
+
+Todo exige rol `admin` y queda en `audit_logs` (ADR-0010).
+
+**F8.1 Territorio**
+- **HU-801** (M, 5) Como responsable quiero cargar los límites oficiales de las comunas, para partir
+  de límites reales. Reemplaza el límite aproximado de San Pedro de la Paz.
+  ```gherkin
+  Escenario: carga inicial
+    Cuando ejecuto la carga
+    Entonces todas las comunas quedan con su límite, fuente y licencia
+    Y solo San Pedro de la Paz está activa
+
+  Escenario: repito la carga
+    Dado que un admin activó otra comuna y ajustó su límite
+    Cuando ejecuto la carga de nuevo
+    Entonces esa comuna sigue activa y conserva su ajuste
+  ```
+- **HU-802** (M, 5) Como admin quiero buscar una comuna, ver su límite y activarla o pausarla, para
+  crecer sin programar.
+  ```gherkin
+  Escenario: pauso una comuna
+    Dado una comuna activa con reportes publicados
+    Cuando la pauso
+    Entonces los reportes nuevos se rechazan con "OUT_OF_COVERAGE"
+    Y los anteriores se conservan
+
+  Escenario: un ciudadano intenta activarla
+    Cuando alguien sin rol admin llama al endpoint
+    Entonces la acción es rechazada
+  ```
+- **HU-806** (M, 8) Como admin quiero ajustar el límite de una comuna sobre el mapa, para corregir
+  bordes sin perder el original oficial.
+  ```gherkin
+  Escenario: corrijo un borde
+    Cuando muevo los puntos del límite y guardo con un motivo
+    Entonces la cobertura usa el límite ajustado
+    Y queda registrado quién lo cambió y cuándo
+
+  Escenario: restauro el límite oficial
+    Dado una comuna con el límite ajustado
+    Cuando elijo restaurar
+    Entonces vuelve a usarse el límite oficial
+
+  Escenario: límite inválido
+    Cuando guardo un polígono que se cruza a sí mismo o que invade otra comuna activa
+    Entonces no se guarda y se explica el motivo
+  ```
+
+**F8.2 Catálogo y juego**
+- **HU-803** (M, 8) Como admin quiero subir y publicar ropa y accesorios, para renovar el juego sin
+  programar. Campos: imagen, tipo, rareza (solo estética), precio, nivel requerido
+  y vigencia.
+  ```gherkin
+  Escenario: publico un artículo
+    Dado una imagen PNG con las medidas de la plantilla
+    Cuando completo sus datos y lo publico
+    Entonces aparece en la tienda sin desplegar la app
+
+  Escenario: imagen no válida
+    Cuando subo un SVG o una imagen con otras medidas
+    Entonces se rechaza y se explica el motivo
+
+  Escenario: retiro un artículo
+    Cuando retiro un artículo de la tienda
+    Entonces quienes ya lo tienen lo conservan
+  ```
+- **HU-804** (S, 5) Como admin quiero crear temporadas y misiones, para mantener vivo el juego.
+  ```gherkin
+  Escenario: fechas inválidas
+    Cuando creo una temporada que termina antes de empezar
+    Entonces no se guarda y se explica el motivo
+  ```
+- **HU-805** (S, 3) Como admin quiero asignar misiones, temporadas y artículos a una o más comunas,
+  para adaptar el juego a cada lugar.
+  ```gherkin
+  Escenario: contenido de otra comuna
+    Dado una misión asignada solo a San Pedro de la Paz
+    Cuando exploro otra comuna activa
+    Entonces la misión no aparece
+  ```
 
 ## Plan de sprints (estimado, 1 persona)
 
 | Sprint | Hito | Historias | Puntos |
 |---|---|---|---|
-| S1 | H0 | HU-001…005, 007, 008 | 25 |
+| S1 | H0 | HU-001, 002, 004, 005, 007, 008 | 22 |
 | S2 | H1 | HU-101…106, 108 | 22 |
-| S3 | H2 | HU-201…205 | 20 |
-| S4 | H2 | HU-206, 401…404 | 18 |
+| S3 | H2 | HU-201…205, 207 | 23 |
+| S4 | H2 | HU-206, 401…405 | 21 |
 | S5 | H3 | HU-301…305 | 24 |
 | S6 | H3 + H5 | HU-307, 308, 501…504 | 23 |
-| S7 | H4 | HU-601…604 | 16 |
-| S8 | H6 | HU-006, 107, 306, 701, 702 | 15 |
+| S7 | H4 | HU-406, 601…604 | 24 |
+| S8 | H4 | HU-407, 605…607 (con artículos de prueba) | 21 |
+| S9 | H7 | HU-801, 802, 805, 806 | 21 |
+| S10 | H7 + H6 | HU-803, 804, 107, 306 | 19 |
+| S11 | H6 | HU-003, 006, 701, 702 | 12 |

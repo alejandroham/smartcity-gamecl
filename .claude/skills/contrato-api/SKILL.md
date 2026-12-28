@@ -15,7 +15,7 @@ description: Agregar o cambiar un endpoint siguiendo contract-first - primero op
    - Esquemas con `additionalProperties: false` en las entradas.
    - Respuestas: el éxito más **todos** los errores posibles, usando `components/responses`. Como
      mínimo 401, 429 y 500. Agrega 400, 403, 404, 409, 413, 415 y 422 según corresponda.
-   - Las respuestas públicas no incluyen `email`, `name`, `ip`, `phone`, `rut`, `userId` ni
+   - Las respuestas públicas no incluyen `email`, `fullName`, `ip`, `phone`, `rut`, `userId` ni
      `authorId`.
    - Agrega un `example` en las peticiones.
 2. `pnpm contracts:lint`: Spectral con las reglas del proyecto.

@@ -1,0 +1,9 @@
+# PostgreSQL 17 + PostGIS 3 para desarrollo local con Podman (ADR-0009).
+# Parte de la imagen oficial de postgres (multi-arquitectura, sirve en Apple Silicon) y agrega
+# PostGIS desde el repositorio oficial de PostgreSQL (PGDG) que esa imagen ya trae configurado.
+# La versión mayor coincide con la de Supabase.
+FROM docker.io/library/postgres:17-bookworm
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-17-postgis-3 \
+ && rm -rf /var/lib/apt/lists/*

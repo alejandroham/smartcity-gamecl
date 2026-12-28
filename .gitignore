@@ -20,3 +20,9 @@ postman/*.local-secrets.json
 packages/contracts/generated/
 postman/smartcity-gamecl.collection.json
 .stryker-tmp/
+
+# Portal de especificaciones (generado por pnpm docs:api)
+apps/web/public/docs/api/
+
+# PostgreSQL local de desarrollo (pnpm db:local)
+.local/

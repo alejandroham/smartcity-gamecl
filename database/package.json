@@ -1,0 +1,19 @@
+{
+  "name": "@sc/database",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "node scripts/migrate.mjs",
+    "seed": "node scripts/seed.mjs",
+    "test": "vitest run",
+    "typecheck": "true",
+    "build": "true",
+    "local": "node scripts/local.mjs"
+  },
+  "dependencies": {
+    "postgres": "^4.1.1"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
