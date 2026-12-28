@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { testEnvSource } from './env';
 
 const API_DIR = join(__dirname, '..');
 
@@ -44,7 +45,7 @@ describe('pnpm dev', () => {
   it('arranca la API y responde /health', async () => {
     const port = await freePort();
     const [command, ...args] = devCommand();
-    child = spawn(command!, args, { cwd: API_DIR, env: { ...process.env, PORT: String(port), NODE_ENV: 'development' }, stdio: 'ignore' });
+    child = spawn(command!, args, { cwd: API_DIR, env: { ...process.env, ...testEnvSource(), PORT: String(port), NODE_ENV: 'development' }, stdio: 'ignore' });
     expect(await waitForHealth(port, child)).toBe(200);
   }, 30_000);
 });

@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/coverage/**', '**/generated/**', '**/node_modules/**', 'apps/web/public/**', '.stryker-tmp/**'],
+    ignores: ['**/dist/**', '**/coverage/**', '**/generated/**', '**/node_modules/**', 'apps/web/public/**', '**/.stryker-tmp/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { AliasSchema, GeoPointSchema, OtpRequestSchema, OtpVerifySchema } from './index';
+import { AliasSchema, ConsentSchema, GeoPointSchema, OtpRequestSchema, OtpVerifySchema, UpdateMeSchema } from './index';
 
 const spec = parse(readFileSync(new URL('../../contracts/openapi.yaml', import.meta.url), 'utf8'));
 const schemas = spec.components.schemas;
@@ -27,5 +27,15 @@ describe('los esquemas Zod coinciden con el contrato', () => {
     expect(OtpRequestSchema.safeParse({ email: 'a@b.cl', admin: true }).success).toBe(false);
     expect(OtpVerifySchema.safeParse({ email: 'a@b.cl', code: '12345' }).success).toBe(false);
     expect(OtpVerifySchema.safeParse({ email: 'a@b.cl', code: '123456' }).success).toBe(true);
+  });
+
+  it('UpdateMe y Consent aceptan justo los campos del contrato', () => {
+    const body = (path: string, method: string) => spec.paths[path][method].requestBody.content['application/json'].schema;
+    expect(Object.keys(UpdateMeSchema.shape)).toEqual(body('/users/me', 'patch').required);
+    const consent = body('/users/me/consent', 'post');
+    expect(Object.keys(ConsentSchema.shape)).toEqual(consent.required);
+    expect(consent.properties.isAdult.const).toBe(true);
+    expect(consent.properties.policyVersion.maxLength).toBe(20);
+    expect(ConsentSchema.safeParse({ policyVersion: '2026-11-28', isAdult: false }).success).toBe(false);
   });
 });

@@ -24,3 +24,15 @@ export const OtpVerifySchema = z.strictObject({
   email: z.email().max(254),
   code: z.string().regex(/^[0-9]{6}$/),
 });
+
+export const UpdateMeSchema = z.strictObject({ alias: AliasSchema });
+
+export const ConsentSchema = z.strictObject({
+  policyVersion: z.string().min(1).max(20),
+  isAdult: z.literal(true),
+});
+
+export type OtpRequest = z.infer<typeof OtpRequestSchema>;
+export type OtpVerify = z.infer<typeof OtpVerifySchema>;
+export type UpdateMe = z.infer<typeof UpdateMeSchema>;
+export type Consent = z.infer<typeof ConsentSchema>;

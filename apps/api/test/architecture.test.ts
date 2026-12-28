@@ -4,6 +4,7 @@ import { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { createApp } from '../src/app';
+import { testEnv } from './env';
 import { listRoutes, RouteInfo } from './routes';
 
 // Debe coincidir con docs/SECURITY.md §2 y packages/contracts/scripts/contract-rules.test.mjs.
@@ -19,19 +20,24 @@ describe('arquitectura de rutas', () => {
   let routes: RouteInfo[];
 
   beforeAll(async () => {
-    app = await createApp();
+    app = await createApp(testEnv());
     await app.init();
     routes = listRoutes(app);
   });
   afterAll(() => app.close());
 
   it('detecta las rutas registradas y cuáles son públicas', () => {
-    expect(routes).toContainEqual({ method: 'GET', path: '/health', isPublic: true });
+    expect(routes).toContainEqual({ method: 'GET', path: '/health', isPublic: true, hasIpLimit: false });
   });
 
   it('solo las rutas permitidas son públicas (default-deny)', () => {
     const publicRoutes = routes.filter((r) => r.isPublic).map(key);
     expect(publicRoutes.every((r) => ALLOWED_PUBLIC.includes(r))).toBe(true);
+  });
+
+  it('toda ruta pública que escribe tiene límite por IP', () => {
+    const unlimited = routes.filter((r) => r.isPublic && r.method !== 'GET' && !r.hasIpLimit).map(key);
+    expect(unlimited).toEqual([]);
   });
 
   it('toda ruta implementada existe en el contrato OpenAPI (contract-first)', () => {

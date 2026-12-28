@@ -36,13 +36,9 @@ levanta el contenedor `smartcity-db` en `127.0.0.1:54329`. Los datos quedan en e
 aplica migraciones y seeds y crea el rol `app_api_local`, que tiene **los mismos permisos mínimos que
 la API tendrá en producción**. Es idempotente: se puede repetir.
 
-Al final imprime las variables. Cópialas en `apps/api/.env` (nunca se commitea):
-
-```bash
-DATABASE_URL=postgres://app_api_local@localhost:54329/smartcity
-DATABASE_ADMIN_URL=postgres://postgres@localhost:54329/smartcity
-DATABASE_TEST_ADMIN_URL=postgres://postgres@localhost:54329/smartcity_test
-```
+Al final crea `apps/api/.env` con las direcciones de la base y claves aleatorias, válidas solo en tu
+máquina. El archivo nunca se commitea. Si ya existe, no lo toca: cambiar las claves dejaría ilegibles
+los correos ya cifrados.
 
 | Comando | Qué hace |
 |---|---|
@@ -87,7 +83,7 @@ El escaneo de secretos (gitleaks) corre en el CI sobre todo el historial; no hac
 |---|---|---|
 | PostgreSQL + PostGIS | `pnpm db:local` (Podman) | Supabase (proyectos dev y prod) |
 | Storage de fotos | pendiente (HU-2xx): carpeta local ignorada por git detrás de la misma interfaz | Supabase Storage, bucket privado |
-| Correo OTP | pendiente (HU-101): el código se muestra en la consola de la API, nunca en la respuesta | proveedor de correo con cuota |
+| Correo OTP | el código se muestra en la consola de la API, nunca en la respuesta | proveedor de correo con cuota |
 | IA | pendiente (HU-3xx): analizador falso determinista; el real solo con `AI_API_KEY` | modelo según ADR-0005 |
 | Hosting | `pnpm dev` | Vercel (HU-003) |
 

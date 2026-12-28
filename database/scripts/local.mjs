@@ -1,7 +1,8 @@
 // PostgreSQL 17 + PostGIS local en un contenedor Podman (ADR-0009, docs/DESARROLLO-LOCAL.md).
 // Uso: pnpm db:local <setup|start|stop|status|reset>
 // Nada se instala en macOS: la base vive en el volumen "smartcity-pgdata" dentro de la máquina de Podman.
-import { realpathSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { realpathSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
@@ -12,6 +13,7 @@ const IMAGE = 'localhost/smartcity-postgis:17';
 const CONTAINER = 'smartcity-db';
 const VOLUME = 'smartcity-pgdata';
 const CONTAINERFILE_DIR = fileURLToPath(new URL('..', import.meta.url));
+const ENV_FILE = fileURLToPath(new URL('../../apps/api/.env', import.meta.url));
 const DATABASES = { dev: 'smartcity', test: 'smartcity_test' };
 // Rol con LOGIN que hereda los permisos mínimos de app_api: la API local se conecta igual que en producción.
 const API_LOGIN_ROLE = 'app_api_local';
@@ -103,14 +105,36 @@ async function prepareDev() {
   }
 }
 
+const KEYS = ['SESSION_SECRET', 'OTP_HMAC_SECRET', 'PII_ENCRYPTION_KEY', 'PII_HMAC_KEY', 'RATE_LIMIT_HMAC_KEY'];
+
+/** Contenido de apps/api/.env con claves aleatorias, válidas solo en esta máquina. */
+export function localEnv(newKey = () => randomBytes(32).toString('base64')) {
+  return [
+    'APP_ORIGIN=http://localhost:5173',
+    `DATABASE_URL=${urls.api(DATABASES.dev)}`,
+    `DATABASE_ADMIN_URL=${urls.admin(DATABASES.dev)}`,
+    `DATABASE_TEST_ADMIN_URL=${urls.admin(DATABASES.test)}`,
+    ...KEYS.map((name) => `${name}=${newKey()}`),
+    '',
+  ].join('\n');
+}
+
+/** Nunca reemplaza un .env existente: cambiar las claves dejaría ilegibles los correos ya cifrados. */
+function ensureEnvFile() {
+  try {
+    writeFileSync(ENV_FILE, localEnv(), { flag: 'wx', mode: 0o600 });
+    console.log('\nListo. Se creó apps/api/.env con claves locales (no se commitea).');
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    console.log('\nListo. apps/api/.env ya existía y no se modificó.');
+  }
+}
+
 async function setup() {
   await start();
   for (const name of Object.values(DATABASES)) await ensureDatabase(name);
   await prepareDev();
-  console.log('\nListo. Copia en apps/api/.env (no se commitea):');
-  console.log(`DATABASE_URL=${urls.api(DATABASES.dev)}`);
-  console.log(`DATABASE_ADMIN_URL=${urls.admin(DATABASES.dev)}`);
-  console.log(`DATABASE_TEST_ADMIN_URL=${urls.admin(DATABASES.test)}`);
+  ensureEnvFile();
 }
 
 function status() {

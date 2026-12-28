@@ -71,7 +71,7 @@ Definido en `.github/workflows/ci.yml`. Orden en cada PR; el primer fallo detien
 6. `pnpm --filter @sc/database test` contra PostgreSQL + PostGIS instalado por apt en el runner
    (sin Docker). `REQUIRE_DB=1` hace que la falta de base sea un error y no una omisión.
 7. `pnpm quality`: jscpd, `scripts/crap.mjs` y `scripts/mutation.mjs` (Stryker sobre `domain/` y
-   `application/`; mientras no existan, el gate lo informa y pasa).
+   `application/`, con sus pruebas unitarias; no se admite ningún mutante sobreviviente).
 8. `pnpm build` y `pnpm secrets:bundle` (`scripts/scan-bundle.mjs` sobre `apps/web/dist`).
 9. Newman contra el preview de Vercel (se agrega con HU-003).
 
