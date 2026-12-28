@@ -13,7 +13,7 @@ Alcance exacto: `docs/MVP.md`. Arquitectura: `docs/ARCHITECTURE.md`.
 ## Stack (hoy: todo en local; después Vercel + Supabase, sin contenedores)
 
 Etapa actual: desarrollo 100 % local (`docs/DESARROLLO-LOCAL.md`). Vercel y Supabase se crean en la
-etapa de demo (HU-003, S8).
+etapa de demo (HU-003, S11).
 
 - `apps/web`: React + TypeScript + Vite + Tailwind, PWA, MapLibre GL.
 - `apps/api`: NestJS + TypeScript desplegado como Vercel Function (Fluid compute).

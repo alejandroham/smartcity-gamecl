@@ -1,7 +1,7 @@
 # Desarrollo local
 
 Etapa actual: **todo corre en la máquina**. Supabase y Vercel se crean al pasar a la etapa de demo
-(HU-003, sprint S8). El código ya es portable: la base es PostgreSQL + PostGIS puro y la API no
+(HU-003, sprint S11). El código ya es portable: la base es PostgreSQL + PostGIS puro y la API no
 depende de nada propio de Supabase (ADR-0002).
 
 ## 1. Requisitos (macOS, una sola vez, sin Homebrew)

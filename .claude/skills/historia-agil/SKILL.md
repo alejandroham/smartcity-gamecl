@@ -29,7 +29,7 @@ Referencias: `docs/BACKLOG.md` (DoR y DoD), `docs/backlog.csv`, ADR-0008.
 2. ¿Cabe en un sprint? Si pasa de 8 puntos, divídela (por flujo, por regla o por caso de error).
 3. Al menos un escenario de error o borde, y uno de **privacidad o seguridad** si toca datos.
 4. Lista los endpoints que usa. Si no existen en `openapi.yaml`, la historia no está lista (DoR).
-5. Indica el hito (H0–H6) y la dependencia con otras historias.
+5. Indica el hito (H0–H7) y la dependencia con otras historias.
 6. Agrégala en `docs/BACKLOG.md` **y** en `docs/backlog.csv` con el mismo ID.
 
 ## Al tomarla

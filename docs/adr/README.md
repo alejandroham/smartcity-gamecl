@@ -14,3 +14,4 @@ cómo revertirla. Formato: `NNNN-titulo.md`. Estados: Propuesta, Aceptada, Reemp
 | [0007](0007-mapas-maplibre-osm.md) | MapLibre GL con teselas abiertas | Aceptada |
 | [0008](0008-seguimiento-agil.md) | Backlog en GitHub Projects (Trello como alternativa) | Propuesta |
 | [0009](0009-desarrollo-local-con-podman.md) | Desarrollo local con la base en Podman (sin Homebrew) | Aceptada |
+| [0010](0010-juego-y-administracion-en-el-mvp.md) | Personaje, créditos y administración de comunas y catálogo entran al MVP | Aceptada |

@@ -38,7 +38,7 @@ convierte en un checklist que se aplica antes de cerrar cada cambio.
 | Correo | `private_user_data.email_encrypted` | AES-256-GCM con `PII_ENCRYPTION_KEY`; búsqueda por `email_hmac` (HMAC-SHA256) |
 | Alias, nivel | `public_profiles` | Es lo único visible para otros usuarios |
 | IP | En ningún lado en claro | Solo HMAC truncado, para rate limit, con vida de 24 h |
-| Ubicación del usuario | No se guarda | Se guarda la ubicación del **incidente**, que el usuario puede mover en el mapa (PRD §10.3) |
+| Ubicación del usuario | No se guarda | Al confirmar un reporte se compara y se descarta (ADR-0010). En los reportes se guarda la ubicación del **incidente**, que el usuario puede mover en el mapa (PRD §10.3) |
 | Precisión GPS | `reports.gps_accuracy_m` | No se expone públicamente |
 | Fotos originales | Bucket `report-media-private` | Sin EXIF, re-codificadas, acceso por URL firmada de 60 s y solo para el autor y la moderación |
 | Fotos públicas | Bucket `report-media-public` | Solo tras aprobación humana, en una copia separada (PRD §10.4) |
