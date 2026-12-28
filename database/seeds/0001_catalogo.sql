@@ -40,5 +40,5 @@ INSERT INTO system_config (key, value, description) VALUES
   ('ai.daily_budget_usd',     '1.00', 'Presupuesto diario de IA en dólares'),
   ('ai.monthly_budget_usd',   '10.00', 'Presupuesto mensual de IA en dólares'),
   ('xp.rewards',              '{"report_published":50,"duplicate_confirmed":5,"useful_photo":10}', 'Recompensas de XP (PRD §17.5)'),
-  ('rate_limits',             '{"otp_request_ip":[5,900],"otp_request_email":[3,900],"otp_verify_ip":[10,900],"reports_create_user":[10,86400],"default_user":[300,60]}', '[límite, ventana en segundos] por regla (docs/COSTOS.md §2)')
+  ('rate_limits',             '{"otp_request_ip":[5,900],"otp_request_email":[3,900],"otp_request_email_day":[10,86400],"email_day":[80,86400],"otp_verify_ip":[10,900],"reports_create_user":[10,86400],"default_user":[300,60]}', '[límite, ventana en segundos] por regla (docs/COSTOS.md §2)')
 ON CONFLICT (key) DO NOTHING;
