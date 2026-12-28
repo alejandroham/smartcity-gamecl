@@ -11,7 +11,8 @@ const url = process.env.DATABASE_TEST_ADMIN_URL;
 if (!url && process.env.REQUIRE_DB === '1') throw new Error('REQUIRE_DB=1 pero falta DATABASE_TEST_ADMIN_URL');
 
 const TABLES = ['countries', 'regions', 'provinces', 'data_sources', 'communes', 'sectors',
-  'categories', 'subcategories', 'system_config', 'audit_logs', 'rate_limit_buckets'];
+  'categories', 'subcategories', 'system_config', 'audit_logs', 'rate_limit_buckets',
+  'users', 'private_user_data', 'public_profiles', 'otp_codes', 'sessions'];
 
 describe.skipIf(!url)('base de datos', () => {
   let sql: postgres.Sql;
@@ -95,6 +96,25 @@ describe.skipIf(!url)('base de datos', () => {
         await tx`UPDATE audit_logs SET reason = 'alterado'`;
       }),
     ).rejects.toThrow(/permission denied/);
+  });
+
+  it('app_api no puede cambiar roles ni borrar usuarios', async () => {
+    const asApi = (statement: string) =>
+      sql.begin(async (tx) => {
+        await tx`SET LOCAL ROLE app_api`;
+        await tx.unsafe(statement);
+      });
+    await expect(asApi("UPDATE users SET role = 'admin'")).rejects.toThrow(/permission denied/);
+    await expect(asApi('DELETE FROM users')).rejects.toThrow(/permission denied/);
+  });
+
+  it('el alias es único sin distinguir mayúsculas', async () => {
+    const insert = (id: string, alias: string) => sql.begin(async (tx) => {
+      await tx`INSERT INTO users (id) VALUES (${id})`;
+      await tx`INSERT INTO public_profiles (user_id, alias) VALUES (${id}, ${alias})`;
+    });
+    await insert('00000000-0000-7000-8000-000000000001', 'Vecino');
+    await expect(insert('00000000-0000-7000-8000-000000000002', 'vecino')).rejects.toThrow(/alias_unique/);
   });
 
   it('la cobertura distingue puntos dentro y fuera de San Pedro de la Paz', async () => {

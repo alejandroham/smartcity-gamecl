@@ -1,45 +1,87 @@
-import { useEffect, useState } from 'react';
-import { fetchHealth, type HealthStatus } from './api/health';
-
-const STATUS_TEXT: Record<HealthStatus | 'loading', string> = {
-  loading: 'Revisando el servicio…',
-  ok: 'Servicio operativo',
-  degraded: 'Servicio con problemas',
-  unavailable: 'No pudimos conectar con el servicio. Intenta de nuevo en unos minutos.',
-};
+import { Redirect, Route, Switch } from 'wouter';
+import { messageFor } from './api/messages';
+import { AccountScreen } from './screens/account';
+import { HomeScreen } from './screens/home';
+import { LoginScreen } from './screens/login';
+import { OnboardingScreen } from './screens/onboarding';
+import { PrivacyScreen } from './screens/privacy';
+import { SessionProvider, useSession } from './session/session';
+import { Button, ButtonLink, ErrorMessage, Screen } from './ui/ui';
 
 export function App() {
-  const [status, setStatus] = useState<HealthStatus | 'loading'>('loading');
-
-  useEffect(() => {
-    void fetchHealth().then(setStatus);
-  }, []);
-
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 bg-slate-50 px-4 py-10 text-slate-900">
-      <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-teal-700">San Pedro de la Paz</p>
-        <h1 className="mt-1 text-3xl font-bold">smartcity-gamecl</h1>
-        <p className="mt-3 text-base text-slate-700">
-          Reporta problemas de tu barrio, ayuda a priorizarlos y gana experiencia cuidando la ciudad.
-        </p>
-      </header>
+    <SessionProvider>
+      <Switch>
+        <Route path="/privacidad" component={PrivacyScreen} />
+        <Route component={SessionRoutes} />
+      </Switch>
+    </SessionProvider>
+  );
+}
 
-      <section aria-labelledby="estado" className="rounded-xl border border-slate-200 bg-white p-4">
-        <h2 id="estado" className="text-sm font-semibold text-slate-600">
-          Estado
-        </h2>
-        <p role="status" aria-live="polite" className="mt-1 text-base">
-          {STATUS_TEXT[status]}
-        </p>
-      </section>
+/** Rutas que dependen de quién usa la app. */
+function SessionRoutes() {
+  const { state, reload } = useSession();
+  if (state.status === 'loading') {
+    return (
+      <Screen title="smartcity-gamecl">
+        <p role="status">Cargando…</p>
+      </Screen>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <Screen title="No pudimos cargar la app">
+        <ErrorMessage>{messageFor(state.error)}</ErrorMessage>
+        <Button onClick={() => void reload()}>Reintentar</Button>
+      </Screen>
+    );
+  }
+  return state.status === 'anonymous' ? <AnonymousRoutes /> : <SignedInRoutes />;
+}
 
-      <a
-        href="/docs/api/"
-        className="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-4 font-semibold text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-teal-900"
-      >
-        Ver especificación de la API
-      </a>
-    </main>
+function AnonymousRoutes() {
+  return (
+    <Switch>
+      <Route path="/">
+        <HomeScreen state={{ status: 'anonymous' }} />
+      </Route>
+      <Route path="/ingresar" component={LoginScreen} />
+      <Route path="/registro">
+        <Redirect to="/ingresar" replace />
+      </Route>
+      <Route path="/cuenta">
+        <Redirect to="/" replace />
+      </Route>
+      <Route component={NotFoundScreen} />
+    </Switch>
+  );
+}
+
+function SignedInRoutes() {
+  const { state } = useSession();
+  if (state.status !== 'signedIn') return null;
+  const { me } = state;
+  return (
+    <Switch>
+      <Route path="/">{me.needsOnboarding ? <Redirect to="/registro" replace /> : <HomeScreen state={state} />}</Route>
+      <Route path="/registro">{me.needsOnboarding ? <OnboardingScreen me={me} /> : <Redirect to="/" replace />}</Route>
+      <Route path="/ingresar">
+        {/* Directo al destino: wouter reutiliza un Redirect encadenado y el segundo no navega. */}
+        <Redirect to={me.needsOnboarding ? '/registro' : '/'} replace />
+      </Route>
+      <Route path="/cuenta">
+        <AccountScreen me={me} />
+      </Route>
+      <Route component={NotFoundScreen} />
+    </Switch>
+  );
+}
+
+function NotFoundScreen() {
+  return (
+    <Screen title="Página no encontrada">
+      <ButtonLink href="/">Volver al inicio</ButtonLink>
+    </Screen>
   );
 }

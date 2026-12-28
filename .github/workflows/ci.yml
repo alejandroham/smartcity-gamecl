@@ -60,6 +60,10 @@ jobs:
       - run: pnpm --filter @sc/database test
       - name: Quality gates (duplicación, CRAP, mutación)
         run: pnpm quality
+      - name: Recorridos en teléfono (Playwright + axe)
+        run: |
+          pnpm --filter @sc/web exec playwright install --with-deps chromium
+          pnpm test:e2e
       - name: Build y escaneo del bundle
         run: |
           pnpm build

@@ -6,7 +6,7 @@ import { globSync, realpathSync } from 'node:fs';
 export const TARGETS = ['apps/api/src/**/domain/**/*.ts', 'apps/api/src/**/application/**/*.ts'];
 
 export function mutationTargets(glob = globSync) {
-  return TARGETS.flatMap((pattern) => glob(pattern)).filter((f) => !f.endsWith('.test.ts'));
+  return TARGETS.flatMap((pattern) => glob(pattern)).filter((f) => !/\.test(-support)?\.ts$/.test(f));
 }
 
 function main() {

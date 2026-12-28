@@ -11,7 +11,7 @@
     }
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @sc/api --filter @sc/web dev",
+    "dev": "pnpm --filter @sc/validation build && pnpm --parallel --filter @sc/api --filter @sc/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
@@ -29,7 +29,8 @@
     "secrets:bundle": "node scripts/scan-bundle.mjs apps/web/dist",
     "test:scripts": "node --test scripts/scripts.test.mjs",
     "test:coverage": "pnpm -r test:coverage",
-    "db:local": "pnpm --filter @sc/database local"
+    "db:local": "pnpm --filter @sc/database local",
+    "test:e2e": "pnpm --filter @sc/web test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

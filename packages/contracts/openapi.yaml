@@ -171,7 +171,7 @@ paths:
               additionalProperties: false
               required: [policyVersion, isAdult]
               properties:
-                policyVersion: { type: string, example: '2026-11-28' }
+                policyVersion: { type: string, minLength: 1, maxLength: 20, example: '2026-12-27', description: Debe ser la versión vigente }
                 isAdult: { type: boolean, const: true }
       responses:
         '204': { description: Consentimiento registrado }

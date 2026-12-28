@@ -12,7 +12,8 @@
     "portal": "node scripts/build-portal.mjs",
     "test": "node --test scripts/*.test.mjs",
     "typecheck": "true",
-    "build": "pnpm generate && pnpm portal"
+    "build": "pnpm generate && pnpm portal",
+    "prepare": "openapi-typescript openapi.yaml -o generated/api.d.ts"
   },
   "devDependencies": {
     "@scalar/api-reference": "^1.85.0",

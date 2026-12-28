@@ -70,7 +70,7 @@ flowchart TD
 
 ## 4. Correo
 
-- Tope propio por debajo del límite del plan gratuito del proveedor (por ejemplo, 80% del tope
+- Tope propio (`rate_limits.email_day` en `system_config`, 80 al día) por debajo del límite del plan gratuito del proveedor (por ejemplo, 80% del tope
   diario). Al alcanzarlo, `POST /auth/otp/request` responde `503 EMAIL_CAPACITY_REACHED`.
 - En desarrollo no se envían correos: el código se imprime en la consola con el correo enmascarado.
 

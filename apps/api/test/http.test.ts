@@ -5,13 +5,15 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { HealthController } from '../src/health/health.controller';
-import { NoSessionsVerifier, SESSION_VERIFIER, SessionGuard } from '../src/platform/auth/session.guard';
+import { SESSION_VERIFIER } from '../src/platform/auth/session';
+import { SessionGuard } from '../src/platform/auth/session.guard';
 import { ProblemDetailsFilter } from '../src/platform/errors/problem-details.filter';
+import { testEnv } from './env';
 
 describe('GET /api/v1/health', () => {
   let app: INestApplication;
   beforeAll(async () => {
-    app = await createApp();
+    app = await createApp(testEnv());
     await app.init();
   });
   afterAll(() => app.close());
@@ -47,7 +49,7 @@ class PrivateController {
 @Module({
   controllers: [HealthController, PrivateController],
   providers: [
-    { provide: SESSION_VERIFIER, useClass: NoSessionsVerifier },
+    { provide: SESSION_VERIFIER, useValue: { verify: async () => null } },
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },
   ],
