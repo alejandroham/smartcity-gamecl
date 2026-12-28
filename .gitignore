@@ -3,6 +3,8 @@ dist/
 build/
 coverage/
 reports/
+test-results/
+playwright-report/
 .vercel/
 .turbo/
 *.log

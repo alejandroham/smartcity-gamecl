@@ -72,14 +72,15 @@ Definido en `.github/workflows/ci.yml`. Orden en cada PR; el primer fallo detien
    (sin Docker). `REQUIRE_DB=1` hace que la falta de base sea un error y no una omisión.
 7. `pnpm quality`: jscpd, `scripts/crap.mjs` y `scripts/mutation.mjs` (Stryker sobre `domain/` y
    `application/`, con sus pruebas unitarias; no se admite ningún mutante sobreviviente).
-8. `pnpm build` y `pnpm secrets:bundle` (`scripts/scan-bundle.mjs` sobre `apps/web/dist`).
-9. Newman contra el preview de Vercel (se agrega con HU-003).
+8. `pnpm test:e2e`: Playwright a 360 px y axe, con la API y la base reales.
+9. `pnpm build` y `pnpm secrets:bundle` (`scripts/scan-bundle.mjs` sobre `apps/web/dist`).
+10. Newman contra el preview de Vercel (se agrega con HU-003).
 
 Para reproducirlo en local:
 
 ```bash
 DATABASE_TEST_ADMIN_URL=postgres://postgres@localhost:5432/sc_test REQUIRE_DB=1 \
-  sh -c 'pnpm typecheck && pnpm lint && pnpm contracts:lint && pnpm test:scripts && pnpm test:coverage && pnpm --filter @sc/database test && pnpm quality && pnpm build && pnpm secrets:bundle'
+  sh -c 'pnpm typecheck && pnpm lint && pnpm contracts:lint && pnpm test:scripts && pnpm test:coverage && pnpm --filter @sc/database test && pnpm quality && pnpm test:e2e && pnpm build && pnpm secrets:bundle'
 ```
 
 ## 5. Documentación del código

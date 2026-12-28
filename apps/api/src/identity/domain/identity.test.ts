@@ -1,7 +1,8 @@
+import { POLICY_VERSION } from '@sc/validation';
 import { describe, expect, it } from 'vitest';
 import { maskEmail, normalizeEmail } from './email';
 import { judgeOtpAttempt } from './otp';
-import { CURRENT_POLICY_VERSION, needsOnboarding } from './profile';
+import { needsOnboarding } from './profile';
 import { isSessionActive, needsTouch, type StoredSession } from './session';
 
 describe('correo', () => {
@@ -51,9 +52,9 @@ describe('sesión', () => {
 });
 
 describe('needsOnboarding', () => {
-  const complete = { alias: 'vecina', role: 'citizen', policyVersion: CURRENT_POLICY_VERSION };
+  const complete = { alias: 'vecina', role: 'citizen', policyVersion: POLICY_VERSION };
   it('la versión vigente es una fecha', () => {
-    expect(CURRENT_POLICY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(POLICY_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
   it('termina con alias y consentimiento vigente', () => {
     expect(needsOnboarding(complete)).toBe(false);

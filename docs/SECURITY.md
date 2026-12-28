@@ -96,6 +96,9 @@ Ver `docs/COSTOS.md` §2. Hay dos capas: reglas del Firewall de Vercel en el bor
   sin autor, porque son información de la ciudad).
 - Retención: los OTP se borran a las 24 h, las sesiones vencidas a los 30 días y los buckets de rate
   limit a las 24 h.
+- La política (borrador) está en `/privacidad`, `apps/web/src/screens/privacy.tsx`. Describe solo lo que la
+  app hace hoy: si cambia qué datos se guardan, se actualiza el texto y se sube `POLICY_VERSION`
+  (`packages/validation/src/rules.ts`), lo que vuelve a pedir el consentimiento.
 - **Antes de abrir la demo al público:** revisión jurídica de la política de privacidad y de los
   términos de uso.
 

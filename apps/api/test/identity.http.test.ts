@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { POLICY_VERSION } from '@sc/validation';
 import Ajv2020 from 'ajv/dist/2020';
 import postgres from 'postgres';
 import request, { type Response } from 'supertest';
@@ -238,7 +239,7 @@ describe.skipIf(!process.env.DATABASE_TEST_ADMIN_URL)('identidad', () => {
       expect(res.status).toBe(200);
       matchesContract('Me', res.body);
       expect(res.body).toMatchObject({ alias: 'vecina_1', needsOnboarding: true });
-      expect((await consent(cookie, { policyVersion: '2026-11-28', isAdult: true })).status).toBe(204);
+      expect((await consent(cookie, { policyVersion: POLICY_VERSION, isAdult: true })).status).toBe(204);
       const me = await http().get(`${BASE}/users/me`).set('Cookie', cookie);
       expect(me.body).toMatchObject({ alias: 'vecina_1', needsOnboarding: false });
     });
@@ -255,7 +256,7 @@ describe.skipIf(!process.env.DATABASE_TEST_ADMIN_URL)('identidad', () => {
 
     it('sin declarar mayoría de edad no hay consentimiento', async () => {
       const cookie = await signIn();
-      expectProblem(await consent(cookie, { policyVersion: '2026-11-28', isAdult: false }), 400, 'VALIDATION_FAILED');
+      expectProblem(await consent(cookie, { policyVersion: POLICY_VERSION, isAdult: false }), 400, 'VALIDATION_FAILED');
       expectProblem(await consent(cookie, { policyVersion: '2020-01-01', isAdult: true }), 400, 'VALIDATION_FAILED');
     });
   });

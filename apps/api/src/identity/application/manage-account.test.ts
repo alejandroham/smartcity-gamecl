@@ -1,5 +1,5 @@
+import { POLICY_VERSION } from '@sc/validation';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CURRENT_POLICY_VERSION } from '../domain/profile';
 import { FakeAccounts, NOW } from './fakes.test-support';
 import { ManageAccountUseCase } from './manage-account.use-case';
 
@@ -28,8 +28,8 @@ describe('cuenta', () => {
     await expect(account.changeAlias('u1', 'ocupado')).rejects.toMatchObject({ code: 'ALIAS_TAKEN' });
   });
   it('guarda el consentimiento de la versión vigente', async () => {
-    await account.giveConsent('u1', CURRENT_POLICY_VERSION);
-    expect(accounts.consent).toEqual({ policyVersion: CURRENT_POLICY_VERSION, now: NOW });
+    await account.giveConsent('u1', POLICY_VERSION);
+    expect(accounts.consent).toEqual({ policyVersion: POLICY_VERSION, now: NOW });
   });
   it('no acepta una versión antigua de la política', async () => {
     await expect(account.giveConsent('u1', '2020-01-01')).rejects.toMatchObject({

@@ -71,7 +71,15 @@ La misma secuencia que el CI (`docs/QUALITY.md` §4):
 
 ```bash
 DATABASE_TEST_ADMIN_URL=postgres://postgres@localhost:54329/smartcity_test REQUIRE_DB=1 \
-  sh -c 'pnpm typecheck && pnpm lint && pnpm contracts:lint && pnpm test:scripts && pnpm test:coverage && pnpm --filter @sc/database test && pnpm quality && pnpm build && pnpm secrets:bundle'
+  sh -c 'pnpm typecheck && pnpm lint && pnpm contracts:lint && pnpm test:scripts && pnpm test:coverage && pnpm --filter @sc/database test && pnpm quality && pnpm test:e2e && pnpm build && pnpm secrets:bundle'
+```
+
+`pnpm test:e2e` recorre las pantallas en un teléfono de 360 × 800 con la API y la base reales, y revisa la
+accesibilidad con axe. Usa su propia base (`smartcity_e2e_test`) y deja las capturas en
+`apps/web/test-results/pantallas/`. La primera vez instala el navegador:
+
+```bash
+pnpm --filter @sc/web exec playwright install chromium
 ```
 
 Las pruebas de `database/` **borran el esquema** de la base que reciben: úsalas solo con `smartcity_test`.

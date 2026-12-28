@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { AliasSchema, ConsentSchema, GeoPointSchema, OtpRequestSchema, OtpVerifySchema, UpdateMeSchema } from './index';
+import { ALIAS, AliasSchema, ConsentSchema, GeoPointSchema, OtpRequestSchema, OtpVerifySchema, UpdateMeSchema } from './index';
 
 const spec = parse(readFileSync(new URL('../../contracts/openapi.yaml', import.meta.url), 'utf8'));
 const schemas = spec.components.schemas;
@@ -12,7 +12,8 @@ describe('los esquemas Zod coinciden con el contrato', () => {
     expect(AliasSchema.safeParse('a'.repeat(minLength)).success).toBe(true);
     expect(AliasSchema.safeParse('a'.repeat(minLength - 1)).success).toBe(false);
     expect(AliasSchema.safeParse('a'.repeat(maxLength + 1)).success).toBe(false);
-    expect(new RegExp(pattern).test('vecino_99')).toBe(true);
+    expect(pattern).toBe(`^${ALIAS.pattern}$`);
+    expect(AliasSchema.safeParse('vecino_99').success).toBe(true);
     expect(AliasSchema.safeParse('vecino 99').success).toBe(false);
   });
 

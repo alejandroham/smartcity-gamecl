@@ -1,7 +1,8 @@
+import { POLICY_VERSION } from '@sc/validation';
 import { levelFor } from '../../game/domain/level';
 import { ProblemError } from '../../platform/errors/problem';
 import type { AccountRepository, Clock } from '../domain/ports';
-import { CURRENT_POLICY_VERSION, needsOnboarding } from '../domain/profile';
+import { needsOnboarding } from '../domain/profile';
 
 export interface Me {
   alias: string | null;
@@ -32,7 +33,7 @@ export class ManageAccountUseCase {
   }
 
   async giveConsent(userId: string, policyVersion: string): Promise<void> {
-    if (policyVersion !== CURRENT_POLICY_VERSION) {
+    if (policyVersion !== POLICY_VERSION) {
       throw new ProblemError('VALIDATION_FAILED', undefined, [
         { field: 'policyVersion', message: 'No es la versión vigente de la política' },
       ]);

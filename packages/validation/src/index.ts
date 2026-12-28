@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { ALIAS } from './rules.js';
+
+export { ALIAS, POLICY_VERSION } from './rules.js';
 
 /**
  * Esquemas compartidos entre web y api. Cada uno refleja un esquema de
@@ -7,9 +10,9 @@ import { z } from 'zod';
 
 export const AliasSchema = z
   .string()
-  .min(3)
-  .max(24)
-  .regex(/^[a-zA-Z0-9_-]+$/, 'Solo letras, números, guion y guion bajo');
+  .min(ALIAS.min)
+  .max(ALIAS.max)
+  .regex(new RegExp(`^${ALIAS.pattern}$`), 'Solo letras, números, guion y guion bajo');
 
 export const GeoPointSchema = z.strictObject({
   lat: z.number().min(-90).max(90),

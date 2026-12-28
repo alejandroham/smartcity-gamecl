@@ -30,10 +30,11 @@ export default defineConfig({
   ],
   server: {
     // En local, /api va a la API NestJS: mismo origen, igual que en Vercel (ADR-0001).
-    proxy: { '/api': 'http://localhost:3000' },
+    proxy: { '/api': process.env.API_URL ?? 'http://localhost:3000' },
   },
   test: {
     environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test-setup.ts'],
     coverage: {
       provider: 'v8',
